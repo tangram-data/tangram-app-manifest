@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -75,6 +76,12 @@ class BuilderSkillSyncTest(unittest.TestCase):
 
 
 class InstallBuilderSkillTest(unittest.TestCase):
+    def setUp(self):
+        # Default-home tests must not inherit the developer's real CODEX_HOME.
+        env = mock.patch.dict(os.environ, {"CODEX_HOME": ""})
+        env.start()
+        self.addCleanup(env.stop)
+
     def test_installs_refuses_overwrite_and_forces(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / ".claude" / "skills"
@@ -235,6 +242,12 @@ class InstallBuilderSkillTest(unittest.TestCase):
 
 
 class CodexAgentsTest(unittest.TestCase):
+    def setUp(self):
+        # Default-home tests must not inherit the developer's real CODEX_HOME.
+        env = mock.patch.dict(os.environ, {"CODEX_HOME": ""})
+        env.start()
+        self.addCleanup(env.stop)
+
     def _install(self, argv):
         from tangram_app import cli, skills
 
@@ -330,6 +343,60 @@ class CodexAgentsTest(unittest.TestCase):
         result = skills.configure_codex_agents(home)
         self.assertIsNone(result)
         self.assertEqual(agents.read_bytes(), original)  # never clobbered
+
+
+
+
+class CodexHomeInstallTest(unittest.TestCase):
+    def test_home_precedence_and_empty_environment_fallback(self):
+        from tangram_app.skills import resolve_codex_home
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            with mock.patch.object(Path, "home", return_value=home), mock.patch.dict(os.environ, {"CODEX_HOME": str(home / "custom")}):
+                self.assertEqual(resolve_codex_home(), home / "custom")
+                self.assertEqual(resolve_codex_home(home / "explicit"), home / "explicit")
+            with mock.patch.object(Path, "home", return_value=home), mock.patch.dict(os.environ, {"CODEX_HOME": ""}):
+                self.assertEqual(resolve_codex_home(), home / ".codex")
+
+    def test_bare_and_named_codex_installs_keep_all_artifacts_in_custom_home(self):
+        from tangram_app.cli import main
+        for args in (["skill", "install"], ["skill", "install", "--codex"],
+                     ["skill", "install", "tangram-app-builder", "--codex"],
+                     ["skill", "install", "--codex", "--no-agents"]):
+            with self.subTest(args=args), tempfile.TemporaryDirectory() as directory:
+                home = Path(directory)
+                custom = home / "custom-codex"
+                output = StringIO()
+                with mock.patch.object(Path, "home", return_value=home), mock.patch.dict(os.environ, {"CODEX_HOME": str(custom)}), redirect_stdout(output):
+                    self.assertEqual(main(args), 0)
+                names = [BUILDER_SKILL_NAME] if BUILDER_SKILL_NAME in args else PACKAGED_SKILLS
+                for name in names:
+                    self.assertTrue((custom / "prompts" / f"{name}.md").is_file())
+                    self.assertTrue((custom / "skills" / name / "SKILL.md").is_file())
+                self.assertFalse((home / ".codex").exists())
+                self.assertEqual((custom / "AGENTS.md").exists(), "--no-agents" not in args)
+                self.assertEqual((home / ".claude").exists(), args == ["skill", "install"])
+                payload = json.loads(output.getvalue())
+                entries = payload["data"].get("installed", [payload["data"]])
+                for entry in entries:
+                    if entry["scope"] == "codex":
+                        self.assertTrue(Path(entry["skill"]).is_relative_to(custom.resolve()))
+                        self.assertTrue(Path(entry["skillsCatalog"]).is_relative_to(custom.resolve()))
+
+    def test_custom_home_conflict_preflight_prevents_partial_bundle(self):
+        from tangram_app.cli import main
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            custom = home / "custom-codex"
+            edited = custom / "skills" / "tangram-sql" / "SKILL.md"
+            edited.parent.mkdir(parents=True)
+            edited.write_text("user edits")
+            with mock.patch.object(Path, "home", return_value=home), mock.patch.dict(os.environ, {"CODEX_HOME": str(custom)}), redirect_stdout(StringIO()):
+                self.assertNotEqual(main(["skill", "install"]), 0)
+            self.assertEqual(edited.read_text(), "user edits")
+            self.assertFalse((home / ".claude").exists())
+            self.assertFalse((home / ".codex").exists())
+            self.assertFalse((custom / "prompts").exists())
 
 
 if __name__ == "__main__":

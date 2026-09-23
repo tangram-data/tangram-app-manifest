@@ -16,6 +16,7 @@ from .skills import (
     packaged_skill_codex_target,
     packaged_skill_current,
     packaged_skill_target,
+    resolve_codex_home,
 )
 
 
@@ -57,7 +58,7 @@ def install_skills(args: argparse.Namespace) -> dict[str, Any]:
         return root / ".claude" / "skills"
 
     def codex_skills_root() -> Path:
-        return Path.home() / ".codex" / "skills"
+        return resolve_codex_home() / "skills"
 
     def scope_targets(scope: str, name: str) -> list[Path]:
         if scope == "codex":

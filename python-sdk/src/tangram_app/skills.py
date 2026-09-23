@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 from importlib.resources import files
 import json
+import os
 from pathlib import Path
 import re
 from typing import Any
@@ -35,8 +36,16 @@ def packaged_skill_target(name: str, skills_root: str | Path) -> Path:
     return Path(skills_root) / name / "SKILL.md"
 
 
+def resolve_codex_home(codex_home: str | Path | None = None) -> Path:
+    """Explicit path wins, then nonempty CODEX_HOME, then the default agent home."""
+    if codex_home is not None:
+        return Path(codex_home)
+    configured = os.environ.get("CODEX_HOME")
+    return Path(configured) if configured else Path.home() / ".codex"
+
+
 def packaged_skill_codex_target(name: str, codex_home: str | Path | None = None) -> Path:
-    home = Path(codex_home) if codex_home is not None else Path.home() / ".codex"
+    home = resolve_codex_home(codex_home)
     return home / "prompts" / f"{name}.md"
 
 
@@ -117,7 +126,7 @@ def configure_codex_agents(codex_home: str | Path | None = None) -> Path | None:
     Returns the AGENTS.md path when written or already current, or None when no
     packaged prompt is installed or the existing AGENTS.md can't be read (which
     is left untouched rather than risk clobbering it)."""
-    home = Path(codex_home) if codex_home is not None else Path.home() / ".codex"
+    home = resolve_codex_home(codex_home)
     prompts = home / "prompts"
     present = [name for name in PACKAGED_SKILLS if (prompts / f"{name}.md").is_file()]
     if not present:
