@@ -11,7 +11,10 @@ platform commands fail with the install pointer instead of a mystery.
 
 The routing table deliberately matches the native FrontDoor's:
 identity passthrough for the agent lane, machine-context `app` verbs
-only when no workspace/instance selector is present.
+only when no workspace/instance selector is present. The `skill`
+namespace is native-preferred: the native front door layers platform
+skills the SDK doesn't know about and delegates SDK skills back to
+`tangram-app`, so the in-process mirror runs only on pip-only machines.
 """
 
 from __future__ import annotations
@@ -27,6 +30,9 @@ _PASSTHROUGH = frozenset(
     )
 )
 _MACHINE_APP_VERBS = frozenset(("list", "ls", "get", "install", "uninstall", "open"))
+# Native owns the whole surface of these commands (it layers platform skills
+# on top of the SDK's); in-process is only the pip-only fallback.
+_NATIVE_PREFERRED = frozenset(("skill",))
 _SELECTORS = ("--workspace", "-w", "--instance", "--os-url")
 _NATIVE_HINT = (
     "this is a Tangram OS / platform command; it needs the native Tangram CLI — "
@@ -91,6 +97,11 @@ def find_native(argv0: str | None = None) -> str | None:
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] in _NATIVE_PREFERRED:
+        native = find_native()
+        if native is not None:
+            os.execv(native, [native, *args])
+            return 1  # unreachable; os.execv does not return
     delegated = route(args)
     if delegated is not None:
         from .cli import main as cli_main

@@ -101,6 +101,19 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("native Tangram CLI", err.getvalue())
 
+    def test_skill_prefers_native_when_present(self):
+        with mock.patch("tangram_app.frontdoor.find_native", return_value="/fake/tangram"):
+            with mock.patch("tangram_app.frontdoor.os.execv") as execv:
+                main(["skill", "install", "--user"])
+        execv.assert_called_once_with("/fake/tangram", ["/fake/tangram", "skill", "install", "--user"])
+
+    def test_skill_falls_back_in_process_without_native(self):
+        with mock.patch("tangram_app.frontdoor.find_native", return_value=None):
+            with mock.patch("tangram_app.cli.main", return_value=0) as cli_main:
+                code = main(["skill", "sync"])
+        self.assertEqual(code, 0)
+        cli_main.assert_called_once_with(["skill", "sync"])
+
     def test_platform_command_execs_native(self):
         with mock.patch("tangram_app.frontdoor.find_native", return_value="/fake/tangram"):
             with mock.patch("tangram_app.frontdoor.os.execv") as execv:
