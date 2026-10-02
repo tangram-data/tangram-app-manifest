@@ -820,10 +820,9 @@ def _validate_agent_binding(binding: Any, path: str, findings: _Findings) -> Non
             "DELETE",
         }:
             findings.error("agent.binding_method", path, "unsupported HTTP method")
-        if not isinstance(url, str) or urlparse(url).scheme not in {"http", "https"}:
-            findings.error(
-                "agent.binding_url", path, "URL must start with http:// or https://"
-            )
+        url_problem = _http_endpoint_url_problem(url)
+        if url_problem:
+            findings.error("agent.binding_url", path, url_problem)
     elif kind == "Builtin":
         name = binding.get("name")
         if not isinstance(name, str) or not name.strip():
@@ -1027,3 +1026,19 @@ def _validate_artifact_path(
         findings.error("path.traversal", path, "artifact path escapes manifests/ui/")
     elif not target.is_file():
         findings.error("path.missing", path, f"artifact {value!r} does not exist")
+
+
+def _http_endpoint_url_problem(url: object) -> str | None:
+    """Mirror of core HttpEndpointPolicy: https only, literal host (placeholders after it)."""
+    if not isinstance(url, str) or not url.startswith("https://"):
+        return "URL must start with https://"
+    rest = url[len("https://"):]
+    end = min((i for i in (rest.find(c) for c in "/?#") if i >= 0), default=len(rest))
+    authority = rest[:end]
+    if not authority:
+        return "URL has no host"
+    if "{" in authority or "}" in authority:
+        return "placeholders are not allowed in the host; put them in the path or query"
+    if "@" in authority:
+        return "URL may not contain user info"
+    return None

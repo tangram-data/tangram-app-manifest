@@ -322,3 +322,18 @@ class PklManifestLoaderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_http_endpoint_url_policy_matches_core():
+    from tangram_app.validation import _http_endpoint_url_problem
+
+    assert _http_endpoint_url_problem("https://api.crm.com:8443/leads/{id}?q={q}") is None
+    for bad in [
+        "http://api.crm.com/x",
+        "https://{tenant}.crm.com/x",
+        "https://{host}/api",
+        "https://user@api.crm.com/x",
+        "https:///x",
+        None,
+    ]:
+        assert _http_endpoint_url_problem(bad), bad
