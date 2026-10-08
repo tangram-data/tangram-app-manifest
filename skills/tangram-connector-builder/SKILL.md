@@ -125,11 +125,11 @@ types: List<resources.ResourceTypeDefinition> = List(
       served = true
       actions = List(
         new resources.Action {
-          name = "List"
+          name = "Search"
           privilege = "Read"
           effect = "Stateless"
           idempotent = true
-          doc = "Search the mailbox with a Gmail query string."
+          doc = "List or search the mailbox; `q` takes a Gmail query string."
           openApiMapping = new resources.OpenApiMapping { operationId = "listMessages" }
         },
         new resources.Action {
@@ -155,6 +155,13 @@ Posture rules: reads are `Stateless`; anything that leaves the system
 true`. A binding can ADD a confirmation gate but never remove an
 action-level one. Request the MINIMAL OAuth scopes the declared actions
 need — scopes are consent-screen-visible and audited.
+
+Make the connector searchable: name its main list/search action `Search`
+(`effect = "Stateless"`) and give the operation a `q` or `query` string
+parameter (query string, path, or request body). Agents' `tangram_search_apps`
+runs every such action at once to find where a document or record lives.
+Map one action per `operationId` — a second action on the same operation
+silently replaces the first.
 
 ## api/open_api.yml — the vendor subset
 
