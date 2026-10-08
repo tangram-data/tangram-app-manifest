@@ -226,6 +226,4 @@ authority when available.
   gmail connector); adding them pulls in UI deployment requirements —
   ship the manifest-only connector first.
 - Components of one App Hub app can share code/CSS from `manifests/ui/shared/`
-  (`import "../../shared/kit.css"` from `ui/components/<name>/`); keep the
-  look native to the vendor and buttons in Tangram's button language. Hub
-  shared kits live in the app hub's `design/kits/` (sync script copies them).
+  (`import "../../shared/kit.css"` from `ui/components/<name>/`).
