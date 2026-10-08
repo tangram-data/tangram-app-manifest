@@ -324,5 +324,35 @@ class LocalSourceRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 )
 
 
+class SharedUiKitTests(unittest.TestCase):
+    def test_component_imports_app_shared_kit(self) -> None:
+        import os
+        import shutil
+
+        from tangram_app.local_ui import _compile_component
+
+        esbuild_bin = os.environ.get("TANGRAM_ESBUILD_BIN") or shutil.which("esbuild")
+        if not esbuild_bin:
+            self.skipTest("esbuild not installed")
+        with tempfile.TemporaryDirectory() as directory:
+            ui_root = Path(directory) / "manifests/ui"
+            component = ui_root / "components/mail"
+            component.mkdir(parents=True)
+            (ui_root / "shared").mkdir()
+            (ui_root / "shared/kit.css").write_text(".kit-btn{color:#0b57d0}", encoding="utf-8")
+            (ui_root / "shared/kit.ts").write_text('export const brand = "kit-brand";', encoding="utf-8")
+            entry = component / "mail.tsx"
+            entry.write_text(
+                'import "../../shared/kit.css";\nimport { brand } from "../../shared/kit";\n'
+                'document.body.textContent = brand;\n',
+                encoding="utf-8",
+            )
+            modules = Path(directory) / "node_modules"
+            modules.mkdir()
+            bundle = _compile_component(ui_root.resolve(), component.resolve(), entry.resolve(), Path(esbuild_bin), modules)
+            self.assertIn(b"kit-brand", bundle.javascript)
+            self.assertIn(b"kit-btn", bundle.stylesheet or b"")
+
+
 if __name__ == "__main__":
     unittest.main()

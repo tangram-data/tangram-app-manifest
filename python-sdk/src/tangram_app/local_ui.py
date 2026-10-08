@@ -91,7 +91,7 @@ class LocalUiServer:
             environment,
             managed=managed_environment,
         )
-        bundle = _compile_component(component_dir, entry_path, esbuild, node_modules)
+        bundle = _compile_component(ui_root, component_dir, entry_path, esbuild, node_modules)
         handler = _handler_factory(session, bundle)
         try:
             server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -204,6 +204,7 @@ def _ensure_managed_toolchain(
 
 
 def _compile_component(
+    ui_root: Path,
     component_dir: Path,
     entry_path: Path,
     esbuild: Path,
@@ -211,16 +212,22 @@ def _compile_component(
 ) -> UiBundle:
     with tempfile.TemporaryDirectory(prefix="tangram-ui-bundle-") as directory:
         stage = Path(directory)
-        for source in component_dir.rglob("*"):
-            if source.is_symlink():
-                raise LocalRuntimeError(f"UI source contains a symlink: {source.name}")
-            if not source.is_file():
-                continue
-            relative = source.relative_to(component_dir)
-            target = stage / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(source.read_bytes())
-        relative_entry = entry_path.relative_to(component_dir)
+        # Same layout as the platform: components/<name>/... plus the app's
+        # optional ui/shared/..., so `import "../../shared/kit.css"` resolves.
+        shared_dir = ui_root / "shared"
+        roots = [component_dir] + ([shared_dir] if shared_dir.exists() or shared_dir.is_symlink() else [])
+        for root_dir in roots:
+            if root_dir.is_symlink():
+                raise LocalRuntimeError(f"UI source contains a symlink: {root_dir.name}")
+            for source in root_dir.rglob("*"):
+                if source.is_symlink():
+                    raise LocalRuntimeError(f"UI source contains a symlink: {source.name}")
+                if not source.is_file():
+                    continue
+                target = stage / source.relative_to(ui_root)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(source.read_bytes())
+        relative_entry = entry_path.relative_to(ui_root)
         entry = stage / relative_entry
         source_text = entry.read_text(encoding="utf-8")
         if "export default" in source_text:
