@@ -57,6 +57,7 @@ my-app/
     │   │   └── src/<entry>.py  # exposes `app` (FastAPI)
     │   └── migrations/main/    # numbered .sql, applied in order (DB claim)
     └── ui/components/<name>/index.tsx   # sandboxed root component (optional)
+                                         # ui/shared/ (App Hub apps only): code/CSS shared by components
 ```
 
 Runtime state (venv, database, logs) lands in `my-app/.preview/` — never
@@ -291,6 +292,8 @@ selects the target; or `--instance NAME`, or explicit
 `--os-url URL --token -`). Always `--dry-run` first and show the plan.
 Note: this lane is for WORKSPACE-APP packages (sandboxed `UIComponent`
 UI); a backend-only/native App registers via the native CLI instead.
+Workspace packages reject `ui/shared/` — keep each component folder
+self-contained (copy shared helpers into each).
 
 ## Ship it
 
