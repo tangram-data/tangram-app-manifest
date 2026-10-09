@@ -76,7 +76,8 @@ class TokenResponseField extends TenantSource {
 }
 
 /// Tenant id is fetched with the new access token from `url` (https) right
-/// after token exchange; `jsonPath` is `$.a.b` or array-indexed `$[0].id`.
+/// after token exchange; `jsonPath` is `$.a.b`, array-indexed `$[0].id`, or
+/// a filter on an install setting `$[?(@.url=='{{settings.siteUrl}}')].id`.
 class UserInfo extends TenantSource {
   kind: "UserInfo" = "UserInfo"
   url: String
