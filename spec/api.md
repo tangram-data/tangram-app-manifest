@@ -30,6 +30,16 @@ For Connectors, an operation MAY carry an `x-tangram-upstream` object that rewri
 
 Templates may reference `{{oauth.tenantId}}` (the captured upstream tenant, see [Connectors](connector.md#tenant-capture)), `{{settings.<key>}}`, and `{{secrets.<key>}}`. This keeps client-facing paths tenant-free while the proxy substitutes tenant- and install-specific segments upstream.
 
+A template MAY also carry the operation's own OpenAPI path parameters as single-brace `{name}` placeholders; each MUST be a path parameter of the client-facing path, and the platform substitutes it as one percent-encoded path segment:
+
+```yaml
+/wiki/api/v2/pages/{id}:
+  get:
+    operationId: getPage
+    x-tangram-upstream:
+      path: "/ex/confluence/{{oauth.tenantId}}/wiki/api/v2/pages/{id}"
+```
+
 ## App form of `api/spec.pkl`
 
 An `App` that serves its own API binds it to a Kubernetes Service it deploys:

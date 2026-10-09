@@ -81,8 +81,8 @@ Many providers scope API paths by a tenant identifier (QuickBooks `realmId`, Sla
 | Kind | Fields | Capture point |
 |---|---|---|
 | `CallbackParam` | `name` | Query parameter on the OAuth callback (`?realmId=…`) |
-| `TokenResponseField` | `jsonPath` | Field in the token-exchange response body (`$.team.id`) |
-| `UserInfo` | `url`, `jsonPath` | Separate userinfo endpoint after exchange *(schema-valid; not implemented in v1)* |
+| `TokenResponseField` | `jsonPath` | Field in the token-exchange response body (`$.team.id`, `$.items[0].id`) |
+| `UserInfo` | `url`, `jsonPath` | `GET url` (https) with the new access token right after the exchange; `jsonPath` may index arrays (`$[0].id` — Atlassian `accessible-resources`, Xero `connections`) |
 | `RequiredAtInstall` | `settingName` | Install-time setting supplied before OAuth runs *(schema-valid; not implemented in v1)* |
 
 ### Connection scope
