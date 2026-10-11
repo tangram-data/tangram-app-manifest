@@ -181,7 +181,7 @@ tangram validate .          # structured findings
 tangram inspect . --tools   # actions as the agent will see them
 ```
 
-Live-fire against the real vendor API with a developer connection — two
+Live-fire against the real vendor API with a developer connection — three
 lanes:
 
 ```sh
@@ -195,6 +195,10 @@ tangram connect . --oauth --client-id YOUR_ID --client-secret -
 # Lane 2 — quick token paste; tests API modeling only, not the oauth block.
 gcloud auth print-access-token | tangram connect . --token -
 
+# Lane 3 — API-key connectors: values for {{secrets.*}} / {{settings.*}}
+# (NAME=- reads one value from stdin, keeping it out of shell history).
+printf '%s' "$KEY" | tangram connect . --secret apiKey=- --setting projectId=42
+
 printf '{}' | tangram call . \
   'com.google/gmail#Message.List@listMessages' --connected --input-json -
 ```
@@ -207,6 +211,10 @@ default when the target is a real account). OAuth-lane tokens refresh
 automatically inside the manifest's `refreshWindowSeconds`;
 `connect --tenant` supplies `{{oauth.tenantId}}` in the token lane, the
 oauth lane captures it from the callback per the manifest's `tenant` rule.
+`x-tangram-upstream.path` (path rewrite, `{param}` placeholders, pinned
+`?name={{...}}` query) and form-only request bodies behave as in Tangram OS.
+Templates support references, `~` joins, string literals and `| b64encode`
+(e.g. Basic auth from two secrets); anything else is refused locally.
 
 HONEST LIMITS: publisher credentials and multi-user connections are
 platform-only, and the local dance runs under YOUR OAuth client — vendor

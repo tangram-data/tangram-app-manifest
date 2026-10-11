@@ -229,6 +229,8 @@ class ManifestCompiler:
                     }
                     if body_required:
                         binding["bodyRequired"] = True
+                    if _has_form_body(document, operation):
+                        binding["bodyEncoding"] = "form"
                     output_schema = _compile_output(document, operation)
                     if output_schema is not None:
                         binding["outputSchema"] = output_schema
@@ -428,9 +430,12 @@ def _compile_input(
         )
         body_required = body.get("required") is True
         media = _json_media_type(body.get("content"))
+        # Connector form bodies (Stripe, Mixpanel engage): the form type is the only media type, as in core.
+        if media is None and _is_form_only(body.get("content")):
+            media = body["content"][FORM_MEDIA_TYPE]
         if media is None and body.get("content"):
             raise ManifestCompilationError(
-                f"{operation.operation_id} requestBody requires JSON media content"
+                f"{operation.operation_id} requestBody requires JSON (or form-only) media content"
             )
         if media is not None and isinstance(media.get("schema"), Mapping):
             body_schema = _normalize_schema(
@@ -552,6 +557,25 @@ def _compile_output(
         return None
     return _normalize_schema(
         document, media["schema"], f"{operation.operation_id}.response", set()
+    )
+
+
+FORM_MEDIA_TYPE = "application/x-www-form-urlencoded"
+
+
+def _has_form_body(document: Mapping[str, Any], operation: _Operation) -> bool:
+    raw_body = operation.value.get("requestBody")
+    if not isinstance(raw_body, Mapping):
+        return False
+    body = _resolve_object(document, raw_body, f"{operation.operation_id}.requestBody")
+    return _json_media_type(body.get("content")) is None and _is_form_only(body.get("content"))
+
+
+def _is_form_only(value: Any) -> bool:
+    return (
+        isinstance(value, Mapping)
+        and len(value) == 1
+        and isinstance(value.get(FORM_MEDIA_TYPE), Mapping)
     )
 
 

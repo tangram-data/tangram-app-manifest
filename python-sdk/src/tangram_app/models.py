@@ -150,6 +150,7 @@ class OperationBinding:
     input_schema: JsonObject
     output_schema: JsonObject | None = None
     body_required: bool = False
+    body_encoding: str = "json"
     input_bindings: Mapping[str, InputBinding] = field(
         default_factory=lambda: MappingProxyType({})
     )
@@ -177,6 +178,7 @@ class OperationBinding:
             body_required=_boolean(
                 obj.get("bodyRequired", False), f"{path}.bodyRequired"
             ),
+            body_encoding=_string(obj.get("bodyEncoding", "json"), f"{path}.bodyEncoding"),
             input_bindings=MappingProxyType(
                 {
                     _string(name, f"{path}.inputBindings key"): InputBinding.from_dict(
@@ -196,6 +198,8 @@ class OperationBinding:
             "PATCH",
             "TRACE",
         }
+        if binding.body_encoding not in {"json", "form"}:
+            raise CapabilityGraphError(f"{path}.bodyEncoding must be json or form")
         if binding.method not in allowed_methods:
             raise CapabilityGraphError(f"{path}.method is not an OpenAPI HTTP method")
         if not binding.path.startswith("/"):
@@ -216,6 +220,8 @@ class OperationBinding:
             value["outputSchema"] = _plain_json(self.output_schema)
         if self.body_required:
             value["bodyRequired"] = True
+        if self.body_encoding != "json":
+            value["bodyEncoding"] = self.body_encoding
         if self.input_bindings:
             value["inputBindings"] = {
                 name: binding.to_dict() for name, binding in self.input_bindings.items()

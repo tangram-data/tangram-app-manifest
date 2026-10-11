@@ -96,9 +96,12 @@ def build_parser() -> _Parser:
 
     connect = commands.add_parser("connect")
     connect.add_argument("target")
-    mode = connect.add_mutually_exclusive_group(required=True)
+    mode = connect.add_mutually_exclusive_group()
     mode.add_argument("--token")
     mode.add_argument("--oauth", action="store_true")
+    # API-key connectors: values for {{secrets.*}} / {{settings.*}} templates (NAME=VALUE; NAME=- reads stdin)
+    connect.add_argument("--secret", action="append", default=[], metavar="NAME=VALUE")
+    connect.add_argument("--setting", action="append", default=[], metavar="NAME=VALUE")
     connect.add_argument("--tenant")
     connect.add_argument("--client-id")
     connect.add_argument("--client-secret")

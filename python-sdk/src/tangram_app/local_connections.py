@@ -1,7 +1,7 @@
 """Developer connections for standalone connector execution (bring-your-own token).
 
 `tangram-app connect <app> --token …` stores a developer-supplied OAuth
-access token under `~/.tangram/connections/`; `call --connected` then
+access token (and/or `--secret`/`--setting` values for API-key connectors) under `~/.tangram/connections/`; `call --connected` then
 executes the connector's actions directly against the vendor endpoint
 declared in `manifests/api/spec.pkl`, rendering the manifest's auth header
 templates with that token. The platform's OAuth broker, publisher
@@ -18,14 +18,12 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
-import re
 import stat
 from urllib.parse import urlsplit
 
+from .connector_templates import TemplateError, render_template
 from .local_store import tangram_home
 from .pkl import PklEvaluator
-
-_PLACEHOLDER = re.compile(r"\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}")
 
 
 class LocalConnectionError(ValueError):
@@ -38,21 +36,29 @@ def connections_root() -> Path:
 
 def save_connection(
     app_id: str,
-    token: str,
+    token: str | None,
     tenant: str | None = None,
     *,
     refresh_token: str | None = None,
     expires_at: str | None = None,
+    secrets: dict[str, str] | None = None,
+    settings: dict[str, str] | None = None,
 ) -> Path:
-    if not token or not token.strip():
-        raise LocalConnectionError("token must be non-empty")
+    """Store a connection. Secrets/settings left as None carry over from the stored one (token refreshes keep them)."""
+    previous = _read_entry(app_id) or {}
+    secrets = previous.get("secrets") if secrets is None else secrets
+    settings = previous.get("settings") if settings is None else settings
+    if (token is None or not token.strip()) and not secrets and not settings:
+        raise LocalConnectionError("a connection needs a non-empty token, --secret or --setting values")
     target = connections_root() / f"{app_id.replace('/', '__')}.json"
     target.parent.mkdir(parents=True, exist_ok=True)
-    entry = {
-        "id": app_id,
-        "token": token.strip(),
-        "createdAt": datetime.now(timezone.utc).isoformat(),
-    }
+    entry: dict = {"id": app_id, "createdAt": datetime.now(timezone.utc).isoformat()}
+    if token is not None and token.strip():
+        entry["token"] = token.strip()
+    if secrets:
+        entry["secrets"] = dict(secrets)
+    if settings:
+        entry["settings"] = dict(settings)
     if tenant is not None:
         entry["tenant"] = tenant
     if refresh_token is not None:
@@ -69,13 +75,31 @@ def save_connection(
     return target
 
 
-def load_connection(app_id: str) -> dict | None:
+def _read_entry(app_id: str) -> dict | None:
     target = connections_root() / f"{app_id.replace('/', '__')}.json"
     try:
         entry = json.loads(target.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return entry if isinstance(entry, dict) and entry.get("token") else None
+    return entry if isinstance(entry, dict) else None
+
+
+def load_connection(app_id: str) -> dict | None:
+    entry = _read_entry(app_id)
+    return entry if entry and (entry.get("token") or entry.get("secrets") or entry.get("settings")) else None
+
+
+def template_values(connection: dict) -> dict[str, str]:
+    """Dotted template names this connection can fill: oauth.*, secrets.*, settings.*."""
+    values: dict[str, str] = {}
+    if connection.get("token"):
+        values["oauth.accessToken"] = connection["token"]
+    if connection.get("tenant"):
+        values["oauth.tenantId"] = connection["tenant"]
+    for scope in ("secrets", "settings"):
+        for key, value in (connection.get(scope) or {}).items():
+            values[f"{scope}.{key}"] = str(value)
+    return values
 
 
 def delete_connection(app_id: str) -> bool:
@@ -126,9 +150,7 @@ def render_connection(
         raise LocalConnectionError(
             f"endpoint host {host!r} is not in endpointHostAllowlist {allowlist}"
         )
-    values = {"oauth.accessToken": connection["token"]}
-    if connection.get("tenant"):
-        values["oauth.tenantId"] = connection["tenant"]
+    values = template_values(connection)
     headers: dict[str, str] = {}
     auth = spec.get("auth") or {}
     for name, template in (auth.get("httpHeaders") or {}).items():
@@ -142,17 +164,10 @@ def render_connection(
 
 
 def _render(template: str, values: dict[str, str], *, header: str) -> str:
-    def substitute(match: re.Match[str]) -> str:
-        key = match.group(1)
-        if key not in values:
-            raise LocalConnectionError(
-                f"auth header {header!r} needs {{{{{key}}}}} which this developer "
-                "connection does not carry (supported: oauth.accessToken, "
-                "oauth.tenantId via connect --tenant)"
-            )
-        return values[key]
-
-    return _PLACEHOLDER.sub(substitute, template)
+    try:
+        return render_template(template, values, where=f"auth header {header!r}")
+    except TemplateError as error:
+        raise LocalConnectionError(str(error)) from error
 
 
 def _host_allowed(host: str, allowlist: list) -> bool:

@@ -1,0 +1,14 @@
+openapi: 3.0.3
+info: {title: Keyed, version: "0.1.0"}
+paths:
+  /items/{id}:
+    get:
+      operationId: getItem
+      x-tangram-upstream:
+        path: "/v2/{{settings.region}}/items/{id}?project_id={{settings.projectId}}"
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+        - {name: project_id, in: query, required: false, schema: {type: string}}
+        - {name: q, in: query, required: false, schema: {type: string}}
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: object}}}}

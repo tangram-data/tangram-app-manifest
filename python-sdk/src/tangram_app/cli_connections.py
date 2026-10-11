@@ -9,12 +9,14 @@ from __future__ import annotations
 import asyncio
 import sys
 
+from .connector_templates import upstream_routes
 from .local_connections import (
     delete_connection,
     load_connection,
     load_connector_spec,
     render_connection,
     save_connection,
+    template_values,
 )
 from .local_oauth import ensure_fresh, oauth_connect
 
@@ -23,7 +25,30 @@ class ConnectionArgumentsError(ValueError):
     """Raised for caller-actionable connect/call argument problems."""
 
 
+def _pairs(items: list[str], flag: str, stdin_used: list[bool]) -> dict[str, str] | None:
+    """NAME=VALUE flags; a single NAME=- reads the value from stdin (keeps secrets out of shell history)."""
+    if not items:
+        return None
+    values: dict[str, str] = {}
+    for item in items:
+        name, sep, value = item.partition("=")
+        if not sep or not name.strip():
+            raise ConnectionArgumentsError(f"{flag} expects NAME=VALUE, got {item!r}")
+        if value == "-":
+            if stdin_used[0]:
+                raise ConnectionArgumentsError("only one value (token, --secret or --setting) can be read from stdin")
+            stdin_used[0] = True
+            value = sys.stdin.read().strip()
+        values[name.strip()] = value
+    return values
+
+
 def handle_connect(args, root, app_id: str) -> dict:
+    stdin_used = [args.token == "-" or args.client_secret == "-"]
+    secrets = _pairs(args.secret, "--secret", stdin_used)
+    settings = _pairs(args.setting, "--setting", stdin_used)
+    if not (args.oauth or args.token or secrets or settings):
+        raise ConnectionArgumentsError("connect needs --token, --oauth, or --secret/--setting values")
     if args.oauth:
         secret = args.client_secret
         if secret == "-":
@@ -35,6 +60,8 @@ def handle_connect(args, root, app_id: str) -> dict:
             import webbrowser
 
             on_url = webbrowser.open
+        if secrets is not None or settings is not None:
+            save_connection(app_id, None, secrets=secrets, settings=settings)
         summary = oauth_connect(
             root,
             app_id,
@@ -46,8 +73,9 @@ def handle_connect(args, root, app_id: str) -> dict:
         return {"connected": app_id, "mode": "oauth", **summary}
     token = sys.stdin.read() if args.token == "-" else args.token
     load_connector_spec(root)  # refuse non-connector packages up front
-    stored = save_connection(app_id, token, tenant=args.tenant)
-    return {"connected": app_id, "mode": "token", "connection": str(stored)}
+    stored = save_connection(app_id, token, tenant=args.tenant, secrets=secrets, settings=settings)
+    names = sorted([f"secrets.{k}" for k in secrets or {}] + [f"settings.{k}" for k in settings or {}])
+    return {"connected": app_id, "mode": "token" if token else "values", "connection": str(stored), "values": names}
 
 
 def handle_disconnect(app_id: str) -> dict:
@@ -66,6 +94,8 @@ def connected_call(args, app, root, arguments, *, policy=None) -> dict:
     endpoint, auth_headers = render_connection(
         spec, connection, endpoint_override=args.endpoint
     )
+    operation_id = app.graph.resolve(args.binding)[1].operation_id
+    routes = upstream_routes(root, spec, template_values(connection), only=operation_id)
     bound = app.bind(
         backend=endpoint,
         headers=auth_headers,
@@ -73,6 +103,7 @@ def connected_call(args, app, root, arguments, *, policy=None) -> dict:
         audit_path=args.audit_path,
         timeout_seconds=args.timeout,
         allow_remote=True,
+        upstream_routes=routes,
     )
     result = asyncio.run(bound.call(args.binding, arguments))
     binding_id = bound.graph.resolve(args.binding)[1].id

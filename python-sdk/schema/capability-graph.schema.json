@@ -152,6 +152,10 @@
           "type": "boolean",
           "default": false
         },
+        "bodyEncoding": {
+          "enum": ["json", "form"],
+          "default": "json"
+        },
         "inputBindings": {
           "type": "object",
           "additionalProperties": {

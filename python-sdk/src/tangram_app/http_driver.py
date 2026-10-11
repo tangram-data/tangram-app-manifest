@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from decimal import Decimal
 import ipaddress
 import json
+import math
 import re
 from typing import Any, Mapping, Sequence
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlsplit, urlunsplit
+from urllib.parse import quote, quote_plus, urlsplit, urlunsplit
 from urllib.request import (
     HTTPRedirectHandler,
     ProxyHandler,
@@ -55,9 +57,12 @@ class OpenApiRequestRenderer:
         max_url_length: int = 8192,
         max_header_bytes: int = 16 * 1024,
         max_request_bytes: int = 1024 * 1024,
+        routes: Mapping[str, Any] | None = None,
     ) -> None:
         self._base = _validate_base_url(base_url)
         self._headers = _validate_fixed_headers(headers or {})
+        # operationId → UpstreamRoute (connector_templates): the vendor path + pinned query for `call --connected`
+        self._routes = dict(routes or {})
         self.max_url_length = _positive(max_url_length, "max_url_length")
         self.max_header_bytes = _positive(max_header_bytes, "max_header_bytes")
         self.max_request_bytes = _positive(max_request_bytes, "max_request_bytes")
@@ -70,7 +75,9 @@ class OpenApiRequestRenderer:
     def render(self, binding: ActionBinding, arguments: Any) -> RenderedHttpRequest:
         if not isinstance(arguments, Mapping):
             raise RequestRenderError("HTTP action arguments must be an object")
-        path = binding.path
+        route = self._routes.get(binding.operation_id)
+        path = route.path if route else binding.path
+        pinned_names = {name for name, _ in route.pinned} if route else set()
         query: list[str] = []
         rendered_headers: dict[str, str] = {}
         body_fields: dict[str, Any] = {}
@@ -86,6 +93,8 @@ class OpenApiRequestRenderer:
             if location == "path":
                 assert name is not None
                 token = "{" + name + "}"
+                if token not in path and route:
+                    continue  # the upstream path does not use this client path parameter
                 if token not in path:
                     raise RequestRenderError(
                         f"path parameter {name!r} is not present in {path!r}"
@@ -93,6 +102,8 @@ class OpenApiRequestRenderer:
                 path = path.replace(token, _path_value(value, name))
             elif location == "query":
                 assert name is not None
+                if name in pinned_names:
+                    continue  # pinned upstream values win over the caller's
                 query.extend(
                     _query_values(name, value, explode=input_binding.effective_explode)
                 )
@@ -118,6 +129,9 @@ class OpenApiRequestRenderer:
                     f"unsupported HTTP input location {location!r}"
                 )
 
+        if route:
+            for name, value in route.pinned:
+                query.append(f"{quote(name, safe='')}={quote(value, safe='')}")
         unresolved = _PATH_PARAMETER.findall(path)
         if unresolved:
             raise RequestRenderError(
@@ -128,7 +142,11 @@ class OpenApiRequestRenderer:
         has_body = (
             whole_body is not _MISSING or bool(body_fields) or binding.body_required
         )
-        body = _json_bytes(body_value) if has_body else None
+        form = binding.body_encoding == "form"
+        if not has_body:
+            body = None
+        else:
+            body = _form_bytes(body_value) if form else _json_bytes(body_value)
         if body is not None and len(body) > self.max_request_bytes:
             raise RequestRenderError(
                 f"HTTP request body exceeds {self.max_request_bytes} byte limit"
@@ -144,7 +162,7 @@ class OpenApiRequestRenderer:
             self._headers
         )  # Configured credentials cannot be agent-overridden.
         if body is not None:
-            headers.setdefault("Content-Type", "application/json")
+            headers["Content-Type"] = "application/x-www-form-urlencoded" if form else headers.get("Content-Type", "application/json")
         headers.setdefault("Accept", "application/json")
         _check_header_size(headers, self.max_header_bytes)
 
@@ -190,6 +208,7 @@ class HttpExecutionDriver:
         max_header_bytes: int = 16 * 1024,
         max_request_bytes: int = 1024 * 1024,
         max_response_bytes: int = 4 * 1024 * 1024,
+        routes: Mapping[str, Any] | None = None,
     ) -> None:
         self.renderer = OpenApiRequestRenderer(
             base_url,
@@ -197,6 +216,7 @@ class HttpExecutionDriver:
             max_url_length=max_url_length,
             max_header_bytes=max_header_bytes,
             max_request_bytes=max_request_bytes,
+            routes=routes,
         )
         if not allow_remote and not _is_loopback(self.renderer.hostname):
             raise DriverError(
@@ -337,6 +357,41 @@ def _scalar(value: Any, name: str) -> str:
     raise RequestRenderError(
         f"HTTP parameter {name!r} must be a scalar or array of scalars"
     )
+
+
+def _form_bytes(value: Any) -> bytes:
+    """Bracket-notation form body, as core's ConnectorWireFormat: ``metadata[k]=v``, ``items[0][price]=p``;
+    ``None`` sends an empty value."""
+    if not isinstance(value, Mapping):
+        raise RequestRenderError("a form-encoded request body must be an object")
+    pairs: list[tuple[str, str]] = []
+
+    def walk(prefix: str, item: Any) -> None:
+        if item is None:
+            pairs.append((prefix, ""))
+        elif isinstance(item, bool):
+            pairs.append((prefix, "true" if item else "false"))
+        elif isinstance(item, int):
+            pairs.append((prefix, str(item)))
+        elif isinstance(item, float):
+            if not math.isfinite(item):
+                raise RequestRenderError(f"form field {prefix!r} is not a finite number")
+            # plain notation, never exponent (1e-07 → 0.0000001)
+            pairs.append((prefix, str(int(item)) if item.is_integer() else format(Decimal(repr(item)), "f")))
+        elif isinstance(item, str):
+            pairs.append((prefix, item))
+        elif isinstance(item, Mapping):
+            for key, child in item.items():
+                walk(f"{prefix}[{key}]", child)
+        elif isinstance(item, Sequence):
+            for index, child in enumerate(item):
+                walk(f"{prefix}[{index}]", child)
+        else:
+            raise RequestRenderError(f"form field {prefix!r} has an unsupported value")
+
+    for key, item in value.items():
+        walk(str(key), item)
+    return "&".join(f"{quote_plus(k, safe='*')}={quote_plus(v, safe='*')}" for k, v in pairs).encode("utf-8")
 
 
 def _json_bytes(value: Any) -> bytes:

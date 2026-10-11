@@ -89,6 +89,7 @@ class TangramApp:
         headers: Mapping[str, str] | None = None,
         timeout_seconds: float = 30.0,
         allow_remote: bool = False,
+        upstream_routes: Mapping[str, Any] | None = None,
     ) -> "TangramApp":
         unsupported = _unsupported_runtime_requirements(self.graph)
         if unsupported:
@@ -116,6 +117,7 @@ class TangramApp:
                 headers=headers,
                 timeout_seconds=timeout_seconds,
                 allow_remote=True,
+                routes=upstream_routes,
             )
             if allow_remote
             else LocalHttpDriver(

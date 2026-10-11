@@ -1,0 +1,7 @@
+manifestSpecVersion = "v1"
+group = "com.example"
+name = "keyed"
+version = "0.1.0"
+appType = "Connector"
+description = "Keyed connector fixture"
+tags = List("fixture")
