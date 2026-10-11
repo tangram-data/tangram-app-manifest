@@ -99,7 +99,7 @@ class OpenApiRequestRenderer:
                     raise RequestRenderError(
                         f"path parameter {name!r} is not present in {path!r}"
                     )
-                path = path.replace(token, _path_value(value, name))
+                path = path.replace(token, _upstream_segment(value, name) if route else _path_value(value, name))
             elif location == "query":
                 assert name is not None
                 if name in pinned_names:
@@ -303,6 +303,16 @@ def _validate_header_name(name: str, *, allow_authorization: bool = False) -> No
 def _validate_header_value(value: str, name: str) -> None:
     if "\r" in value or "\n" in value:
         raise RequestRenderError(f"HTTP header {name!r} contains a newline")
+
+
+def _upstream_segment(value: Any, name: str) -> str:
+    """Core's ConnectorUpstreamPath.fill: one percent-encoded segment (`a/b` → `a%2Fb`); empty, `.`, `..` refused."""
+    if isinstance(value, (Mapping, list, tuple)):
+        raise RequestRenderError(f"path parameter {name!r} must be a single value")
+    rendered = _scalar(value, name)
+    if rendered in {"", ".", ".."}:
+        raise RequestRenderError(f"path parameter {name!r} is empty or a dot segment")
+    return quote(rendered, safe="")
 
 
 def _path_value(value: Any, name: str) -> str:

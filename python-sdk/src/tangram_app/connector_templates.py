@@ -21,7 +21,7 @@ class TemplateError(ValueError):
 
 
 _TOKEN = re.compile(r"\s*(?:(?P<ref>[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)"
-                    r"|'(?P<sq>[^']*)'|\"(?P<dq>[^\"]*)\"|(?P<op>[~|()]))")
+                    r"|'(?P<sq>[^'\\]*)'|\"(?P<dq>[^\"\\]*)\"|(?P<op>[~|()]))")  # no escapes in literals
 _FILTERS = {"b64encode": lambda s: base64.b64encode(s.encode("utf-8")).decode("ascii"), "trim": str.strip}
 
 
@@ -193,6 +193,10 @@ def upstream_routes(
                     raise TemplateError(f"{where}: pinned query parameter {name!r} rendered empty")
                 pinned.append((name, value))
             path = render_template(path_tpl, values, where=where)
+            # rendered values must not add or remove `{param}` placeholders (and never reach error text)
+            literal = _JINJA.sub("", path_tpl)
+            if any(path.count(c) != literal.count(c) for c in "{}"):
+                raise TemplateError(f"{where}: a rendered value contains '{{' or '}}'")
             if _unsafe_path(path):
                 # no rendered value in the message: it may carry a secret
                 raise TemplateError(f"{where}: rendered path has a traversal segment or reserved character")

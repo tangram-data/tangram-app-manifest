@@ -39,7 +39,7 @@ class TemplateTest(unittest.TestCase):
     def test_missing_values_and_unsupported_syntax_fail_loudly(self):
         with self.assertRaisesRegex(TemplateError, "secrets.missing"):
             render_template("{{ secrets.missing }}", VALUES, where="h")
-        for bad in ("{{ secrets.user-1 }}", "{{ secrets.user | upper }}", "{{ secrets.user + 1 }}", "{{ (secrets.user }}", "{{ secrets.user"):
+        for bad in ("{{ 'a\\'b' }}", "{{ 'a\\\\b' }}", "{{ secrets.user-1 }}", "{{ secrets.user | upper }}", "{{ secrets.user + 1 }}", "{{ (secrets.user }}", "{{ secrets.user"):
             with self.assertRaises(TemplateError, msg=bad):
                 render_template(bad, VALUES, where="h")
 
@@ -69,8 +69,8 @@ class UpstreamTest(unittest.TestCase):
     def test_blank_pin_and_traversal_are_refused(self):
         with self.assertRaisesRegex(TemplateError, "rendered empty"):
             upstream_routes(FIXTURE, {}, dict(VALUES, **{"settings.projectId": " "}))
-        for region in ("..", "%2e%2E", "a%2Fb", "a\\b", "a?b"):
-            with self.assertRaisesRegex(TemplateError, "traversal") as caught:
+        for region in ("..", "%2e%2E", "a%2Fb", "a\\b", "a?b", "{TOP_SECRET}", "a}b"):
+            with self.assertRaisesRegex(TemplateError, "traversal|contains") as caught:
                 upstream_routes(FIXTURE, {}, dict(VALUES, **{"settings.region": region}))
             self.assertNotIn(region, str(caught.exception))  # rendered values never reach error output
 
@@ -125,6 +125,14 @@ class RendererTest(unittest.TestCase):
         )
         request = renderer.render(binding, {"id": "a b", "project_id": "999", "q": "x"})
         self.assertEqual(request.url, "https://api.example.com/v2/eu/items/a%20b?q=x&project_id=4%202")
+
+    def test_route_segments_encode_like_core(self):
+        renderer = OpenApiRequestRenderer("https://api.example.com", routes={"getItem": UpstreamRoute("/x/{id}", ())})
+        binding = _binding(inputBindings={"id": {"location": "path", "name": "id"}})
+        self.assertEqual(renderer.render(binding, {"id": "a/b c"}).url, "https://api.example.com/x/a%2Fb%20c")
+        for bad in ("", ".", ".."):
+            with self.assertRaises(RequestRenderError):
+                renderer.render(binding, {"id": bad})
 
     def test_route_may_drop_client_path_parameters(self):
         renderer = OpenApiRequestRenderer("https://api.example.com", routes={"getItem": UpstreamRoute("/fixed", ())})
