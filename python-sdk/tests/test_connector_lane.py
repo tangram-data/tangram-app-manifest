@@ -266,7 +266,7 @@ class ConnectedKeyedCallTest(unittest.TestCase):
     def test_secrets_settings_basic_auth_and_upstream_route(self):
         connected = self._cli(
             "connect", str(FIXTURE), "--secret", "user=svc.1", "--secret", "pass=-",
-            "--setting", "region=eu", "--setting", "projectId=42", stdin="s3:cr\n",
+            "--setting", "region=eu", "--setting", "projectId=42", stdin=" s3:cr \n",
         )
         self.assertTrue(connected["ok"], connected)
         self.assertEqual(connected["data"]["mode"], "values")
@@ -277,7 +277,7 @@ class ConnectedKeyedCallTest(unittest.TestCase):
         )
         self.assertTrue(envelope["ok"], envelope)
         self.assertEqual(_Vendor.seen["path"], "/v2/eu/items/7?q=x&project_id=42")
-        self.assertEqual(_Vendor.seen["auth"], "Basic " + base64.b64encode(b"svc.1:s3:cr").decode())
+        self.assertEqual(_Vendor.seen["auth"], "Basic " + base64.b64encode(b"svc.1: s3:cr ").decode())
 
     def test_malformed_secret_is_not_echoed(self):
         envelope = self._cli("connect", str(FIXTURE), "--secret", "sk_live_SECRETVALUE")

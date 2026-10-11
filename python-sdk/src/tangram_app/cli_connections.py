@@ -39,7 +39,9 @@ def _pairs(items: list[str], flag: str, stdin_used: list[bool]) -> dict[str, str
             if stdin_used[0]:
                 raise ConnectionArgumentsError("only one value (token, --secret or --setting) can be read from stdin")
             stdin_used[0] = True
-            value = sys.stdin.read().strip()
+            # verbatim except one trailing newline (echo/printf pipelines); spaces can be part of a secret
+            value = sys.stdin.read()
+            value = value[:-2] if value.endswith("\r\n") else value[:-1] if value.endswith("\n") else value
         values[name.strip()] = value
     return values
 
