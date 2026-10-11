@@ -74,6 +74,18 @@ class UpstreamTest(unittest.TestCase):
                 upstream_routes(FIXTURE, {}, dict(VALUES, **{"settings.region": region}))
             self.assertNotIn(region, str(caught.exception))  # rendered values never reach error output
 
+    def test_interpolation_inside_a_placeholder_is_refused_without_leaking(self):
+        import yaml
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "manifests" / "api").mkdir(parents=True)
+            (root / "manifests" / "api" / "open_api.yml").write_text(yaml.safe_dump({"paths": {"/items/{id}": {"get": {
+                "operationId": "op", "x-tangram-upstream": {"path": "/v1/{id{{secrets.user}}}"}}}}}))
+            with self.assertRaises(TemplateError) as caught:
+                upstream_routes(root, {}, VALUES)
+        self.assertNotIn("svc.1", str(caught.exception))
+
     def test_validator_rules_match_core(self):
         op = lambda path: {"x-tangram-upstream": {"path": path}}
         self.assertEqual(upstream_problems(op("/x/{id}?p={{settings.p}}"), {"id"}), [])

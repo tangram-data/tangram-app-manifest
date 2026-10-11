@@ -195,7 +195,9 @@ def upstream_routes(
             path = render_template(path_tpl, values, where=where)
             # rendered values must not add or remove `{param}` placeholders (and never reach error text)
             literal = _JINJA.sub("", path_tpl)
-            if any(path.count(c) != literal.count(c) for c in "{}"):
+            if any(path.count(c) != literal.count(c) for c in "{}") or sorted(_SINGLE_BRACE.findall(path)) != sorted(
+                _SINGLE_BRACE.findall(literal)
+            ):
                 raise TemplateError(f"{where}: a rendered value contains '{{' or '}}'")
             if _unsafe_path(path):
                 # no rendered value in the message: it may carry a secret

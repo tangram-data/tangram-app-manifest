@@ -133,6 +133,9 @@ class OpenApiRequestRenderer:
             for name, value in route.pinned:
                 query.append(f"{quote(name, safe='')}={quote(value, safe='')}")
         unresolved = _PATH_PARAMETER.findall(path)
+        if unresolved and route:
+            # an upstream path is rendered from secrets/settings — keep it out of error text
+            raise RequestRenderError(f"upstream path of {binding.operation_id} has unfilled path parameters")
         if unresolved:
             raise RequestRenderError(
                 f"missing path parameter(s): {', '.join(unresolved)}"
