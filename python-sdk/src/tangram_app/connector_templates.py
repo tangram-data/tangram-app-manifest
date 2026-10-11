@@ -207,11 +207,13 @@ def upstream_routes(
 
 
 _ENCODED_UNSAFE = re.compile(r"%(2e|2f|5c|3f|23|00)", re.IGNORECASE)
+# anything outside RFC 3986 path characters (plus `{}` placeholders): spaces, controls, `?`, `#`, `\`
+_NOT_PATH_CHAR = re.compile(r"[^A-Za-z0-9\-._~!$&'()*+,;=:@/%{}]")
 
 
 def _unsafe_path(path: str) -> bool:
     """`.`/`..` segments, `?`, `#`, `\\`, or their percent-encoded forms (servers may decode before routing)."""
-    if _ENCODED_UNSAFE.search(path) or any(c in path for c in "?#\\"):
+    if _ENCODED_UNSAFE.search(path) or _NOT_PATH_CHAR.search(path):
         return True
     return any(seg in (".", "..") for seg in path.split("/"))
 

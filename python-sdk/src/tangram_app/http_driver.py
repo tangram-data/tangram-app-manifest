@@ -247,6 +247,9 @@ class HttpExecutionDriver:
         )
         try:
             response = self._opener.open(request, timeout=self.timeout_seconds)
+        except ValueError:
+            # http.client.InvalidURL echoes the URL, which may carry rendered secrets
+            raise DriverError("invalid upstream URL") from None
         except HTTPError as error:
             _read_bounded(error, self.max_response_bytes)
             raise HttpResponseError(

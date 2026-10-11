@@ -69,7 +69,7 @@ class UpstreamTest(unittest.TestCase):
     def test_blank_pin_and_traversal_are_refused(self):
         with self.assertRaisesRegex(TemplateError, "rendered empty"):
             upstream_routes(FIXTURE, {}, dict(VALUES, **{"settings.projectId": " "}))
-        for region in ("..", "%2e%2E", "a%2Fb", "a\\b", "a?b", "{TOP_SECRET}", "a}b"):
+        for region in ("..", "%2e%2E", "a%2Fb", "a\\b", "a?b", "{TOP_SECRET}", "a}b", "TOP_SECRET ", "a\nb", "a#b"):
             with self.assertRaisesRegex(TemplateError, "traversal|contains") as caught:
                 upstream_routes(FIXTURE, {}, dict(VALUES, **{"settings.region": region}))
             self.assertNotIn(region, str(caught.exception))  # rendered values never reach error output
