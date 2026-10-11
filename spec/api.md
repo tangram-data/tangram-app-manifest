@@ -40,6 +40,16 @@ A template MAY also carry the operation's own OpenAPI path parameters as single-
       path: "/ex/confluence/{{oauth.tenantId}}/wiki/api/v2/pages/{id}"
 ```
 
+A `?name=value&...` suffix pins upstream query parameters. Values are templates (no `{name}` placeholders), percent-encoded after rendering; a pinned parameter replaces any the caller sends under the same name, and a value that renders empty fails the call:
+
+```yaml
+/api/query/insights:
+  get:
+    operationId: queryInsights
+    x-tangram-upstream:
+      path: "/api/query/insights?project_id={{settings.projectId}}"
+```
+
 ## App form of `api/spec.pkl`
 
 An `App` that serves its own API binds it to a Kubernetes Service it deploys:
