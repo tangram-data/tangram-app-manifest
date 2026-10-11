@@ -171,7 +171,8 @@ def upstream_routes(
     except (OSError, yaml.YAMLError) as error:
         raise TemplateError(f"cannot read {api_file}: {error}") from error
     routes: dict[str, UpstreamRoute] = {}
-    for path_item in (document.get("paths") or {}).values():
+    paths = document.get("paths") if isinstance(document, Mapping) else None
+    for path_item in (paths.values() if isinstance(paths, Mapping) else ()):
         if not isinstance(path_item, Mapping):
             continue
         for operation in path_item.values():
@@ -260,7 +261,8 @@ def oauth_ref_problems(spec: Mapping[str, Any], document: Any) -> list[tuple[str
         if isinstance(text, str):
             templates.append((f"manifests/api/spec.pkl#auth.httpHeaders[{name}]", text))
     paths = document.get("paths") if isinstance(document, Mapping) else None
-    for path_item in (paths or {}).values():
+    # malformed documents are reported by the OpenAPI index (openapi.paths), not here
+    for path_item in (paths.values() if isinstance(paths, Mapping) else ()):
         for operation in (path_item.values() if isinstance(path_item, Mapping) else ()):
             upstream = operation.get("x-tangram-upstream") if isinstance(operation, Mapping) else None
             text = upstream.get("path") if isinstance(upstream, Mapping) else None

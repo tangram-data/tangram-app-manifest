@@ -105,6 +105,8 @@ class UpstreamTest(unittest.TestCase):
         self.assertTrue(oauth_ref_problems({"oauth": {}}, doc("/x/{{oauth.tenantId}}")))  # no oauth.tenant
         self.assertEqual(oauth_ref_problems({"oauth": {"tenant": {"kind": "UserInfo"}}}, doc("/x/{{oauth.tenantId}}")), [])
         self.assertTrue(oauth_ref_problems({"oauth": {}}, doc("/x?t={{oauth.refreshToken}}")))  # unknown field
+        for malformed in ({"paths": ["a"]}, {"paths": "x"}, ["not", "a", "mapping"], {"paths": {"/a": ["get"]}}):
+            self.assertEqual(oauth_ref_problems({}, malformed), [])
 
     def test_invalid_urls_never_echo_secrets(self):
         import asyncio
