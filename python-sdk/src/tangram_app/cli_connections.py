@@ -33,7 +33,8 @@ def _pairs(items: list[str], flag: str, stdin_used: list[bool]) -> dict[str, str
     for item in items:
         name, sep, value = item.partition("=")
         if not sep or not name.strip():
-            raise ConnectionArgumentsError(f"{flag} expects NAME=VALUE, got {item!r}")
+            # never echo the argument: it may be the credential itself
+            raise ConnectionArgumentsError(f"{flag} expects NAME=VALUE")
         if value == "-":
             if stdin_used[0]:
                 raise ConnectionArgumentsError("only one value (token, --secret or --setting) can be read from stdin")
@@ -60,8 +61,6 @@ def handle_connect(args, root, app_id: str) -> dict:
             import webbrowser
 
             on_url = webbrowser.open
-        if secrets is not None or settings is not None:
-            save_connection(app_id, None, secrets=secrets, settings=settings)
         summary = oauth_connect(
             root,
             app_id,
@@ -69,6 +68,8 @@ def handle_connect(args, root, app_id: str) -> dict:
             client_secret=secret,
             on_url=on_url,
             timeout_seconds=args.oauth_timeout,
+            secrets=secrets,
+            settings=settings,
         )
         return {"connected": app_id, "mode": "oauth", **summary}
     token = sys.stdin.read() if args.token == "-" else args.token

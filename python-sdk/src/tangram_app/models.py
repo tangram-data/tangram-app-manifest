@@ -150,10 +150,10 @@ class OperationBinding:
     input_schema: JsonObject
     output_schema: JsonObject | None = None
     body_required: bool = False
-    body_encoding: str = "json"
     input_bindings: Mapping[str, InputBinding] = field(
         default_factory=lambda: MappingProxyType({})
     )
+    body_encoding: str = "json"  # last: positional callers keep their argument order
 
     @classmethod
     def from_dict(cls, value: Any, path: str) -> "OperationBinding":

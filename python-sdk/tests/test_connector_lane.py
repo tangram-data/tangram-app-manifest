@@ -43,6 +43,15 @@ class TemplateTest(unittest.TestCase):
             with self.assertRaises(TemplateError, msg=bad):
                 render_template(bad, VALUES, where="h")
 
+    def test_filters_bind_tighter_than_joins_like_jinja(self):
+        self.assertEqual(render_template("{{ 'a' ~ 'b' | b64encode }}", {}, where="h"), "aYg==")
+        self.assertEqual(render_template("{{ ('a' ~ 'b') | b64encode }}", {}, where="h"), "YWI=")
+
+    def test_blocks_and_comments_are_refused(self):
+        for bad in ("{# {{ secrets.user }} #}", "{% if false %}{{ secrets.user }}{% endif %}"):
+            with self.assertRaises(TemplateError, msg=bad):
+                render_template(bad, VALUES, where="h")
+
     def test_split_is_jinja_aware(self):
         self.assertEqual(split_upstream("/a/{id}"), ("/a/{id}", []))
         self.assertEqual(
@@ -60,8 +69,10 @@ class UpstreamTest(unittest.TestCase):
     def test_blank_pin_and_traversal_are_refused(self):
         with self.assertRaisesRegex(TemplateError, "rendered empty"):
             upstream_routes(FIXTURE, {}, dict(VALUES, **{"settings.projectId": " "}))
-        with self.assertRaisesRegex(TemplateError, "traversal"):
-            upstream_routes(FIXTURE, {}, dict(VALUES, **{"settings.region": ".."}))
+        for region in ("..", "%2e%2E", "a%2Fb", "a\\b", "a?b"):
+            with self.assertRaisesRegex(TemplateError, "traversal") as caught:
+                upstream_routes(FIXTURE, {}, dict(VALUES, **{"settings.region": region}))
+            self.assertNotIn(region, str(caught.exception))  # rendered values never reach error output
 
     def test_validator_rules_match_core(self):
         op = lambda path: {"x-tangram-upstream": {"path": path}}
@@ -71,6 +82,19 @@ class UpstreamTest(unittest.TestCase):
         self.assertTrue(upstream_problems(op("/x?p"), set()))
         self.assertTrue(upstream_problems(op("/x?p={id}"), {"id"}))
         self.assertTrue(upstream_problems({"x-tangram-upstream": {"path": " "}}, set()))
+
+    def test_validator_uses_the_client_paths_own_placeholders(self):
+        from tangram_app.validation import _Findings, _index_openapi
+
+        document = {"openapi": "3.0.3", "paths": {"/items": {"get": {
+            "operationId": "op",
+            "parameters": [{"name": "id", "in": "path", "required": True, "schema": {"type": "string"}}],
+            "x-tangram-upstream": {"path": "/v1/items/{id}"},
+            "responses": {"200": {"description": "ok"}},
+        }}}}
+        findings = _Findings()
+        _index_openapi(document, "open_api.yml", findings)
+        self.assertTrue(any(f.code == "openapi.upstream_path" for f in findings.items))
 
 
 def _binding(**extra) -> OperationBinding:
@@ -125,6 +149,11 @@ class RendererTest(unittest.TestCase):
         with self.assertRaises(RequestRenderError):
             _form_bytes(["not", "an", "object"])
 
+    def test_positional_construction_still_works(self):
+        binding = OperationBinding("b", "op", "GET", "/p", {"type": "object"}, None, False, {"x": None})
+        self.assertEqual(binding.input_bindings, {"x": None})
+        self.assertEqual(binding.body_encoding, "json")
+
     def test_body_encoding_round_trips_and_rejects_unknown(self):
         self.assertEqual(_binding(bodyEncoding="form").to_dict()["bodyEncoding"], "form")
         self.assertNotIn("bodyEncoding", _binding().to_dict())
@@ -148,6 +177,30 @@ class ConnectionValuesTest(unittest.TestCase):
             template_values(load_connection("com.example/keyed")),
             {"oauth.accessToken": "tok", "secrets.user": "u", "settings.region": "eu"},
         )
+
+
+class OAuthFailureTest(unittest.TestCase):
+    def setUp(self):
+        self._home = tempfile.TemporaryDirectory()
+        self.addCleanup(self._home.cleanup)
+        os.environ["TANGRAM_HOME"] = self._home.name
+        self.addCleanup(os.environ.pop, "TANGRAM_HOME", None)
+
+    def test_failed_oauth_keeps_the_previous_connection(self):
+        import argparse
+        from unittest import mock
+
+        from tangram_app import cli_connections
+
+        save_connection("com.example/keyed", "old-token")
+        args = argparse.Namespace(oauth=True, token=None, client_secret=None, client_id="c", no_browser=True,
+                                  oauth_timeout=1.0, secret=["user=u"], setting=[], tenant=None)
+        with mock.patch.object(cli_connections, "oauth_connect", side_effect=RuntimeError("denied")):
+            with self.assertRaises(RuntimeError):
+                cli_connections.handle_connect(args, FIXTURE, "com.example/keyed")
+        entry = load_connection("com.example/keyed")
+        self.assertEqual(entry["token"], "old-token")
+        self.assertNotIn("secrets", entry)
 
 
 class _Vendor(BaseHTTPRequestHandler):
@@ -204,6 +257,11 @@ class ConnectedKeyedCallTest(unittest.TestCase):
         self.assertTrue(envelope["ok"], envelope)
         self.assertEqual(_Vendor.seen["path"], "/v2/eu/items/7?q=x&project_id=42")
         self.assertEqual(_Vendor.seen["auth"], "Basic " + base64.b64encode(b"svc.1:s3:cr").decode())
+
+    def test_malformed_secret_is_not_echoed(self):
+        envelope = self._cli("connect", str(FIXTURE), "--secret", "sk_live_SECRETVALUE")
+        self.assertFalse(envelope["ok"])
+        self.assertNotIn("SECRETVALUE", json.dumps(envelope))
 
     def test_connect_needs_some_credential(self):
         envelope = self._cli("connect", str(FIXTURE))

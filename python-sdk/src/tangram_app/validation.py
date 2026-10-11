@@ -522,7 +522,7 @@ def _index_openapi(
                     where, name = parameter.get("in"), parameter.get("name")
                     if where in by_location and isinstance(name, str):
                         by_location[where].add(name)
-            for problem in upstream_problems(operation, by_location["path"]):
+            for problem in upstream_problems(operation, set(placeholders)):
                 findings.error("openapi.upstream_path", location, problem)
             operations[operation_id] = OperationParameters(
                 path=frozenset(by_location["path"]),

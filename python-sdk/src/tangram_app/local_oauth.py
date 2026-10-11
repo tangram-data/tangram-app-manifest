@@ -242,9 +242,11 @@ def oauth_connect(
     client_secret: str | None = None,
     on_url: Callable[[str], None],
     timeout_seconds: float = 300.0,
+    secrets: dict[str, str] | None = None,
+    settings: dict[str, str] | None = None,
 ) -> dict:
-    """Full local dance for one connector; stores the connection; returns a
-    token-free summary."""
+    """Full local dance for one connector; stores the connection (with any secrets/settings, only once authorization
+    succeeded); returns a token-free summary."""
     spec = load_connector_spec(package_root)
     oauth = spec.get("oauth")
     if not isinstance(oauth, dict) or not oauth.get("authorizationUrl"):
@@ -280,6 +282,8 @@ def oauth_connect(
         tenant=tenant,
         refresh_token=payload.get("refresh_token"),
         expires_at=expires_at,
+        secrets=secrets,
+        settings=settings,
     )
     return {
         "expiresAt": expires_at,

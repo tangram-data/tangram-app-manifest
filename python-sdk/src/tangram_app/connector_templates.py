@@ -27,6 +27,9 @@ _FILTERS = {"b64encode": lambda s: base64.b64encode(s.encode("utf-8")).decode("a
 
 def render_template(template: str, values: Mapping[str, str], *, where: str) -> str:
     """Render `{{ ... }}` expressions; `values` maps dotted names (`secrets.apiKey`) to strings."""
+    if "{%" in template or "{#" in template:
+        # blocks and comments would change what is rendered (or hide interpolations) — not in the supported subset
+        raise TemplateError(f"{where}: Jinja blocks/comments are not supported locally")
     out: list[str] = []
     pos = 0
     while True:
@@ -43,7 +46,8 @@ def render_template(template: str, values: Mapping[str, str], *, where: str) -> 
 
 
 class _Expr:
-    """expr := term ('~' term)* ('|' filter)* ; term := name | 'literal' | '(' expr ')'"""
+    """expr := term ('~' term)* ; term := primary ('|' filter)* ; primary := name | 'literal' | '(' expr ')'
+    (filters bind tighter than `~`, as in Jinja: `a ~ b | f` is `a ~ (b | f)`)"""
 
     def __init__(self, text: str, values: Mapping[str, str], where: str) -> None:
         self.tokens: list[tuple[str, str]] = []
@@ -76,6 +80,10 @@ class _Expr:
         while self._peek() == ("op", "~"):
             self.i += 1
             result += self._term()
+        return result
+
+    def _term(self) -> str:
+        result = self._primary()
         while self._peek() == ("op", "|"):
             self.i += 1
             name = self._peek()
@@ -85,7 +93,7 @@ class _Expr:
             result = _FILTERS[name[1]](result)
         return result
 
-    def _term(self) -> str:
+    def _primary(self) -> str:
         token = self._peek()
         if token is None:
             raise TemplateError(f"{self.where}: incomplete template expression {self.text!r}")
@@ -185,10 +193,21 @@ def upstream_routes(
                     raise TemplateError(f"{where}: pinned query parameter {name!r} rendered empty")
                 pinned.append((name, value))
             path = render_template(path_tpl, values, where=where)
-            if any(seg in (".", "..") for seg in path.split("/")) or any(c in path for c in "?#\\"):
-                raise TemplateError(f"{where}: rendered path {path!r} has a traversal segment or reserved character")
+            if _unsafe_path(path):
+                # no rendered value in the message: it may carry a secret
+                raise TemplateError(f"{where}: rendered path has a traversal segment or reserved character")
             routes[op_id] = UpstreamRoute(path if path.startswith("/") else "/" + path, tuple(pinned))
     return routes
+
+
+_ENCODED_UNSAFE = re.compile(r"%(2e|2f|5c|3f|23|00)", re.IGNORECASE)
+
+
+def _unsafe_path(path: str) -> bool:
+    """`.`/`..` segments, `?`, `#`, `\\`, or their percent-encoded forms (servers may decode before routing)."""
+    if _ENCODED_UNSAFE.search(path) or any(c in path for c in "?#\\"):
+        return True
+    return any(seg in (".", "..") for seg in path.split("/"))
 
 
 _SINGLE_BRACE = re.compile(r"\{([A-Za-z0-9_.\-]+)\}")
