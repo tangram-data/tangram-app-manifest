@@ -284,6 +284,18 @@ class ConnectedKeyedCallTest(unittest.TestCase):
         self.assertFalse(envelope["ok"])
         self.assertNotIn("SECRETVALUE", json.dumps(envelope))
 
+    def test_bind_applies_routes_on_the_loopback_driver_too(self):
+        import asyncio
+
+        from tangram_app import TangramApp
+
+        app = TangramApp.from_package(FIXTURE)
+        routes = {"getItem": UpstreamRoute("/v2/eu/items/{id}", (("project_id", "42"),))}
+        for remote in (False, True):
+            bound = app.bind(backend=f"http://127.0.0.1:{self.server.server_port}", allow_remote=remote, upstream_routes=routes)
+            asyncio.run(bound.call("com.example/keyed#Item.Get@getItem", {"id": "7"}))
+            self.assertEqual(_Vendor.seen["path"], "/v2/eu/items/7?project_id=42", remote)
+
     def test_connect_needs_some_credential(self):
         envelope = self._cli("connect", str(FIXTURE))
         self.assertFalse(envelope["ok"])

@@ -124,6 +124,7 @@ class TangramApp:
                 backend,
                 headers=headers,
                 timeout_seconds=timeout_seconds,
+                routes=upstream_routes,
             ),
             policy=resolved_policy,
             audit=resolved_audit,
