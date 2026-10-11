@@ -39,7 +39,7 @@ class TemplateTest(unittest.TestCase):
     def test_missing_values_and_unsupported_syntax_fail_loudly(self):
         with self.assertRaisesRegex(TemplateError, "secrets.missing"):
             render_template("{{ secrets.missing }}", VALUES, where="h")
-        for bad in ("{{ secrets.user | upper }}", "{{ secrets.user + 1 }}", "{{ (secrets.user }}", "{{ secrets.user"):
+        for bad in ("{{ secrets.user-1 }}", "{{ secrets.user | upper }}", "{{ secrets.user + 1 }}", "{{ (secrets.user }}", "{{ secrets.user"):
             with self.assertRaises(TemplateError, msg=bad):
                 render_template(bad, VALUES, where="h")
 
@@ -146,6 +146,7 @@ class RendererTest(unittest.TestCase):
             _form_bytes({"items": [{"price": "p_1", "qty": 2}], "amt": 1e-07, "on": True, "unset": None, "n": 3.0}),
             b"items%5B0%5D%5Bprice%5D=p_1&items%5B0%5D%5Bqty%5D=2&amt=0.0000001&on=true&unset=&n=3",
         )
+        self.assertEqual(_form_bytes({"a": 1e23, "b": 1.5e20, "c": 0.1}), b"a=100000000000000000000000&b=150000000000000000000&c=0.1")
         with self.assertRaises(RequestRenderError):
             _form_bytes(["not", "an", "object"])
 

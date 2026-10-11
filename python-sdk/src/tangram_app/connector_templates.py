@@ -20,7 +20,7 @@ class TemplateError(ValueError):
     """A template uses a value this connection lacks, or syntax outside the supported subset."""
 
 
-_TOKEN = re.compile(r"\s*(?:(?P<ref>[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_-]*)*)"
+_TOKEN = re.compile(r"\s*(?:(?P<ref>[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)"
                     r"|'(?P<sq>[^']*)'|\"(?P<dq>[^\"]*)\"|(?P<op>[~|()]))")
 _FILTERS = {"b64encode": lambda s: base64.b64encode(s.encode("utf-8")).decode("ascii"), "trim": str.strip}
 

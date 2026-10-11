@@ -377,7 +377,8 @@ def _form_bytes(value: Any) -> bytes:
             if not math.isfinite(item):
                 raise RequestRenderError(f"form field {prefix!r} is not a finite number")
             # plain notation, never exponent (1e-07 → 0.0000001)
-            pairs.append((prefix, str(int(item)) if item.is_integer() else format(Decimal(repr(item)), "f")))
+            exact = Decimal(repr(item))  # shortest repr, never the binary expansion (1e23 → 100000000000000000000000)
+            pairs.append((prefix, str(int(exact)) if exact == exact.to_integral_value() else format(exact, "f")))
         elif isinstance(item, str):
             pairs.append((prefix, item))
         elif isinstance(item, Mapping):
