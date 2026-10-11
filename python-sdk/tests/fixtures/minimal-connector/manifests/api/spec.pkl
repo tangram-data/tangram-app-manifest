@@ -8,3 +8,12 @@ auth = new Dynamic {
     "Authorization", new Dynamic { template = "Bearer {{oauth.accessToken}}" }
   )
 }
+oauth = new Dynamic {
+  type = "OAuth2AuthCode"
+  authorizationUrl = "https://auth.example.com/authorize"
+  tokenUrl = "https://auth.example.com/token"
+  scopes = List("read")
+  clientIdSecret = "echoClientId"
+  clientSecretSecret = "echoClientSecret"
+  callbackPath = "/api/core/v1/connector-oauth/callback/com.example/echo"
+}

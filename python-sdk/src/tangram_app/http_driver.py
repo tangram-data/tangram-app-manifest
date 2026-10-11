@@ -10,6 +10,7 @@ import json
 import math
 import re
 from typing import Any, Mapping, Sequence
+from http.client import InvalidURL
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, quote_plus, urlsplit, urlunsplit
 from urllib.request import (
@@ -247,8 +248,8 @@ class HttpExecutionDriver:
         )
         try:
             response = self._opener.open(request, timeout=self.timeout_seconds)
-        except ValueError:
-            # http.client.InvalidURL echoes the URL, which may carry rendered secrets
+        except (InvalidURL, ValueError):
+            # InvalidURL (not a ValueError) echoes the URL, which may carry rendered secrets
             raise DriverError("invalid upstream URL") from None
         except HTTPError as error:
             _read_bounded(error, self.max_response_bytes)

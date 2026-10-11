@@ -10,7 +10,7 @@ import re
 from typing import Any, Mapping, Protocol, Sequence
 from urllib.parse import urlparse
 
-from .connector_templates import upstream_problems
+from .connector_templates import oauth_ref_problems, upstream_problems
 from .errors import ManifestValidationError, TangramAppError
 from .manifest import (
     ApplicationType,
@@ -447,6 +447,9 @@ def _validate_api(
     except (OSError, ValueError) as error:
         findings.error("openapi.parse", f"manifests/api/{spec_file}", str(error))
         return {}
+    if isinstance(api, Mapping) and "endpoint" in api:  # connector: core's {{oauth.*}} reference rules
+        for where, problem in oauth_ref_problems(api, document):
+            findings.error("connector.oauth_reference", where, problem)
     return _index_openapi(document, f"manifests/api/{spec_file}", findings)
 
 

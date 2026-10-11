@@ -95,6 +95,29 @@ class UpstreamTest(unittest.TestCase):
         self.assertTrue(upstream_problems(op("/x?p={id}"), {"id"}))
         self.assertTrue(upstream_problems({"x-tangram-upstream": {"path": " "}}, set()))
 
+    def test_oauth_references_follow_core_rules(self):
+        from tangram_app.connector_templates import oauth_ref_problems
+
+        doc = lambda path: {"paths": {"/a": {"get": {"operationId": "op", "x-tangram-upstream": {"path": path}}}}}
+        bearer = {"auth": {"httpHeaders": {"Authorization": {"template": "Bearer {{oauth.accessToken}}"}}}}
+        self.assertTrue(oauth_ref_problems(bearer, {}))  # no oauth block
+        self.assertEqual(oauth_ref_problems(dict(bearer, oauth={}), {}), [])
+        self.assertTrue(oauth_ref_problems({"oauth": {}}, doc("/x/{{oauth.tenantId}}")))  # no oauth.tenant
+        self.assertEqual(oauth_ref_problems({"oauth": {"tenant": {"kind": "UserInfo"}}}, doc("/x/{{oauth.tenantId}}")), [])
+        self.assertTrue(oauth_ref_problems({"oauth": {}}, doc("/x?t={{oauth.refreshToken}}")))  # unknown field
+
+    def test_invalid_urls_never_echo_secrets(self):
+        import asyncio
+
+        from tangram_app.http_driver import DriverError, HttpExecutionDriver
+
+        driver = HttpExecutionDriver(
+            "http://127.0.0.1:9/base path", routes={"getItem": UpstreamRoute("/x", (("key", "TOP_SECRET"),))}
+        )
+        with self.assertRaises(DriverError) as caught:
+            asyncio.run(driver.invoke(None, _binding(), {}))
+        self.assertNotIn("TOP_SECRET", repr(caught.exception) + repr(caught.exception.__cause__))
+
     def test_validator_uses_the_client_paths_own_placeholders(self):
         from tangram_app.validation import _Findings, _index_openapi
 

@@ -129,7 +129,8 @@ class LocalOAuthDanceTest(unittest.TestCase):
             shutil.copytree(FIXTURE, root)
             spec_pkl = root / "manifests" / "api" / "spec.pkl"
             spec_pkl.write_text(
-                spec_pkl.read_text(encoding="utf-8")
+                # the fixture's own oauth block is replaced by one pointing at the fake token endpoint
+                spec_pkl.read_text(encoding="utf-8").split("oauth = new Dynamic")[0]
                 + f'''
 oauth = new Dynamic {{
   authorizationUrl = "http://127.0.0.1:1/authorize"

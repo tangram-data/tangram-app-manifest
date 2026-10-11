@@ -244,3 +244,37 @@ def upstream_problems(operation: Mapping[str, Any], path_params: set[str]) -> li
 
 
 _JINJA = re.compile(r"\{\{.*?\}\}")
+
+
+_OAUTH_REF = re.compile(r"\{\{\s*oauth\.([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}")
+_OAUTH_FIELDS = ("accessToken", "tenantId", "tokenType")
+
+
+def oauth_ref_problems(spec: Mapping[str, Any], document: Any) -> list[tuple[str, str]]:
+    """Core's {{oauth.*}} reference rules over auth-header templates and every `x-tangram-upstream.path`:
+    an oauth block must exist, tenantId needs oauth.tenant, and only known fields resolve."""
+    templates: list[tuple[str, str]] = []
+    auth = spec.get("auth") if isinstance(spec.get("auth"), Mapping) else {}
+    for name, header in (auth.get("httpHeaders") or {}).items():
+        text = header.get("template") if isinstance(header, Mapping) else header
+        if isinstance(text, str):
+            templates.append((f"manifests/api/spec.pkl#auth.httpHeaders[{name}]", text))
+    paths = document.get("paths") if isinstance(document, Mapping) else None
+    for path_item in (paths or {}).values():
+        for operation in (path_item.values() if isinstance(path_item, Mapping) else ()):
+            upstream = operation.get("x-tangram-upstream") if isinstance(operation, Mapping) else None
+            text = upstream.get("path") if isinstance(upstream, Mapping) else None
+            if isinstance(text, str):
+                templates.append((f"x-tangram-upstream.path of {operation.get('operationId')}", text))
+    oauth = spec.get("oauth")
+    problems = []
+    for where, text in templates:
+        refs = list(dict.fromkeys(_OAUTH_REF.findall(text)))
+        if refs and not isinstance(oauth, Mapping):
+            problems.append((where, f"references {{{{oauth.{refs[0]}}}}} but no oauth block is declared"))
+        elif "tenantId" in refs and not oauth.get("tenant"):
+            problems.append((where, "references {{oauth.tenantId}} but oauth.tenant is not configured"))
+        else:
+            problems += [(where, f"unknown oauth field {{{{oauth.{r}}}}} (known: {', '.join(_OAUTH_FIELDS)})")
+                         for r in refs if r not in _OAUTH_FIELDS]
+    return problems
