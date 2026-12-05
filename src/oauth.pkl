@@ -160,11 +160,41 @@ class SelectableScope extends ConnectionScope {
 }
 
 // ---------------------------------------------------------------------------
+// Customer-hosted providers — each customer has their own sign-in host and
+// OAuth client (e.g. a data warehouse account).
+//
+//   oauth = new oauthTypes.OAuth2AuthCode {
+//     authorizationUrl  = "https://{{settings.account}}.example-cloud.com/oauth/authorize"
+//     tokenUrl          = "https://{{settings.account}}.example-cloud.com/oauth/token"
+//     hostAllowlist     = List("*.example-cloud.com")
+//     clientCredentials = "Install"          // admin enters id/secret per install
+//     clientIdSecret     = "oauthClientId"   // keys declared in secrets.pkl
+//     clientSecretSecret = "oauthClientSecret"
+//     ...
+//   }
+// ---------------------------------------------------------------------------
+
+/// Where the OAuth client id and secret come from.
+///   Publisher — instance-wide system secrets an operator sets once
+///               (global settings → Connector OAuth). Default.
+///   Install   — the install's own secrets (keys named by clientIdSecret /
+///               clientSecretSecret, declared in secrets.pkl), entered by an
+///               app admin per install.
+typealias ClientCredentialSource = "Publisher"|"Install"
+
+/// OAuth applies to an install only while `setting` equals `value`
+/// (e.g. a connector that also supports a shared access token).
+class SettingEquals {
+  setting: String
+  value: String
+}
+
+// ---------------------------------------------------------------------------
 // OAuth2 authorization-code-flow declaration.
 // ---------------------------------------------------------------------------
 class OAuth2AuthCode {
   /// Provider's authorize endpoint (https only — enforced here and by the
-  /// platform validator).
+  /// platform validator). May use `{{settings.X}}` with `hostAllowlist`.
   authorizationUrl: String(startsWith("https://"))
 
   /// Provider's token endpoint (https only). Used for the initial
@@ -181,9 +211,9 @@ class OAuth2AuthCode {
   /// `scope_drift` when the manifest gains a scope that wasn't granted.
   scopes: List<String> = List()
 
-  /// Name of the GLOBAL Tangram system secret (NOT per-install workspace
-  /// secret) holding the publisher's OAuth client_id. Workspace admins
-  /// never see or type this. Must differ from clientSecretSecret.
+  /// Publisher: name of the GLOBAL Tangram system secret holding the
+  /// publisher's OAuth client_id. Install: the key in the install's secrets.
+  /// Must differ from clientSecretSecret.
   clientIdSecret: String
 
   /// Name of the GLOBAL system secret holding the OAuth client_secret.
@@ -229,4 +259,25 @@ class OAuth2AuthCode {
   /// and PerUserPerTenant are schema-valid declarations but remain runtime-
   /// gated until their connection lifecycle is implemented.
   connectionScope: ConnectionScope = new WorkspaceOnly {}
+
+  /// Hosts the authorize/token/revocation URLs may render to. Required when
+  /// any of them uses `{{settings.X}}`; values are limited to letters,
+  /// digits, '.', '_' and '-', and the rendered host must match one entry
+  /// ("*.example.com" or an exact host). Fixed with the installed version:
+  /// settings can never widen it. Each grant is bound to its rendered host.
+  hostAllowlist: List<String> = List()
+
+  /// Where the client id/secret come from (see ClientCredentialSource).
+  clientCredentials: ClientCredentialSource = "Publisher"
+
+  /// OAuth applies only while this setting has this value. Omit = always.
+  enabledWhen: SettingEquals?
+
+  /// Per-user installs may also hold one shared login an app admin connects,
+  /// used only by automation with no person behind it.
+  sharedFallback: Boolean = false
+
+  /// Predicted refresh-token life in days ("90" or "{{settings.X}}"), used to
+  /// warn people before their login expires.
+  refreshTokenDays: String?
 }
