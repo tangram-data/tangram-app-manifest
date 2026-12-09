@@ -197,6 +197,19 @@ class ComponentPresentation extends ActionPresentation {
   inputs: Mapping<String, PresentationInputSource> = new Mapping {}
 }
 
+/// Opens the app's own UI at a relative `path` in the chat side panel, e.g. a
+/// live notebook the agent is working in. Query values come from action
+/// arguments or literals; the URL never carries credentials.
+class AppPagePresentation extends ActionPresentation {
+  fixed kind: "app-page" = "app-page"
+  /// Relative to the app UI root; no leading slash, `..`, query or scheme.
+  path: String(!startsWith("/") && !contains("..") && !contains("?") && !contains("#")) = ""
+  query: Mapping<String, PresentationInputSource> = new Mapping {}
+  title: String?
+  /// Placement preference only; host policy may override it.
+  preferredDisplayMode: "panel"|"inline" = "panel"
+}
+
 class Action {
   name: String
   /// Privilege class this action belongs to.
