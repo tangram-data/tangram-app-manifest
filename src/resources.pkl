@@ -1,6 +1,7 @@
 module ai.tangram.os.resources
 
 import "manifest.pkl" as manifest
+import "operations.pkl"
 
 /// A resource type's global identity: the owning application plus the
 /// type name. Lives here because the resource vocabulary is its only consumer;
@@ -99,6 +100,35 @@ class ResponseField extends ResourceNameExtractor {
   path: String
 }
 
+/// A request header (OpenAPI `in: header`), e.g. `If-Match`. Since 1.1.0.
+class HeaderParam extends ResourceNameExtractor {
+  type: String = "HeaderParam"
+  name: String
+}
+
+/// A response header, e.g. `ETag` or `Location`. Since 1.1.0.
+class ResponseHeader extends ResourceNameExtractor {
+  type: String = "ResponseHeader"
+  name: String
+}
+
+// Headers are for operation hints only, not resource names or ids. The
+// function name is what an author sees when the check fails.
+local const function headersAreNotNameSources(e: ResourceNameExtractor): Boolean =
+  !(e is HeaderParam) && !(e is ResponseHeader)
+
+/// Any place in an operation's request.
+typealias RequestLocation = PathParam|QueryParam|HeaderParam|BodyField
+
+// Short constructors: `r.bodyField("spec.memoryMi")` instead of
+// `new r.BodyField { path = "spec.memoryMi" }`.
+function pathParam(n: String): PathParam = new PathParam { name = n }
+function queryParam(n: String): QueryParam = new QueryParam { name = n }
+function headerParam(n: String): HeaderParam = new HeaderParam { name = n }
+function bodyField(p: String): BodyField = new BodyField { path = p }
+function responseField(p: String): ResponseField = new ResponseField { path = p }
+function responseHeader(n: String): ResponseHeader = new ResponseHeader { name = n }
+
 // ---------------------------------------------------------------------------
 // OpenAPI mapping — binds an action to one HTTP operationId.
 // ---------------------------------------------------------------------------
@@ -107,15 +137,15 @@ class OpenApiMapping {
   /// How to extract the resource name from the request. When omitted, the platform
   /// derives it from path parameters in URL order. May also be omitted when
   /// `resourceId` is provided — the platform resolves the name via the ID lookup.
-  resourceName: List<ResourceNameExtractor>?
+  resourceName: List<ResourceNameExtractor(headersAreNotNameSources(this))>?
   /// How to extract an opaque resource identifier from the request (or response).
   /// Used for APIs that identify resources by server-assigned IDs rather than by
   /// hierarchical name (e.g. mlflow's `experiment_id`, `run_id`). The platform
   /// resolves the ID against its resource registry to get the actual resource.
-  resourceId: ResourceNameExtractor?
+  resourceId: ResourceNameExtractor(headersAreNotNameSources(this))?
   /// For Rename / Update actions, where the new name comes from. Single value
   /// (the resource's name after rename), not a list of segments.
-  newName: ResourceNameExtractor?
+  newName: ResourceNameExtractor(headersAreNotNameSources(this))?
   /// Escape hatch — raw Jinja template for the resource name. Required when the
   /// template needs function calls the typed extractors can't express:
   /// `getNameById(...)`, `evaluateLater(...)`, `ifEmpty(...)`. When set, takes
@@ -128,7 +158,29 @@ class OpenApiMapping {
   /// Escape hatch — raw Jinja template for the new name on Rename/Update. Takes
   /// precedence over `newName` when set.
   newNameTemplate: String?
+
+  // Operation hints (since 1.1.0) — see operations.pkl and spec/operations.md.
+
+  /// Units of this operation's numeric inputs.
+  inputUnits: Listing<operations.InputUnit>?
+  /// How to read the current state of what this operation changes (not on Stateless actions).
+  readCurrent: operations.ReadCurrent?
+  /// How app search uses this operation (Stateless actions only).
+  search: operations.Search?
+  /// What the agent sees of this operation's answer (the agent's copy only).
+  agentView: operations.AgentView?
+  /// A built-in rewrite of the answer for every caller. Connector apps only
+  /// (enforced at registration): apps with a backend return readable data themselves.
+  responseTransform: operations.ResponseTransform?
 }
+
+// `readCurrent` describes a change, so it can't sit on a Stateless action;
+// `search` describes a read, so it can only sit on one. The function names
+// are what an author sees when a check fails.
+local const function readCurrentOnlyOnChanges(m: OpenApiMapping, effect: ActionEffect): Boolean =
+  effect != "Stateless" || m.readCurrent == null
+local const function searchOnlyOnStatelessActions(m: OpenApiMapping, effect: ActionEffect): Boolean =
+  effect == "Stateless" || m.search == null
 
 // ---------------------------------------------------------------------------
 // Additional privilege check — cross-resource authorization required on an action.
@@ -137,7 +189,7 @@ class ResourcePrivilegeRequirement {
   /// Resource type identifier: "group/app/TypeName" or just "TypeName" if same app.
   resourceType: String
   privilege: String
-  resourceName: List<ResourceNameExtractor>
+  resourceName: List<ResourceNameExtractor(headersAreNotNameSources(this))>
 }
 
 // ---------------------------------------------------------------------------
@@ -224,9 +276,9 @@ class Action {
   requiresConfirmation: Boolean?
   additionalPrivileges: List<ResourcePrivilegeRequirement>?
   /// HTTP binding for a single operationId.
-  openApiMapping: OpenApiMapping?
+  openApiMapping: OpenApiMapping(readCurrentOnlyOnChanges(this, effect), searchOnlyOnStatelessActions(this, effect))?
   /// HTTP bindings for multiple operationIds (e.g. native API + Tangram wrapper API).
-  openApiMappings: List<OpenApiMapping>?
+  openApiMappings: List<OpenApiMapping(readCurrentOnlyOnChanges(this, effect), searchOnlyOnStatelessActions(this, effect))>?
   /// Optional typed presentation for this action's result.
   presentation: ActionPresentation?
 }

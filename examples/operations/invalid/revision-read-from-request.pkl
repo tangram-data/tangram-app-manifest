@@ -1,0 +1,2 @@
+import "../../../src/resources.pkl" as r
+x: r.Action = new { name = "A"; idempotent = true; doc = "x"; effect = "Reversible"; openApiMapping { operationId = "o"; readCurrent { operationId = "g"; values = r.responseField("spec"); revision { readFrom = r.bodyField("rev"); sendAs = r.bodyField("rev") } } } }

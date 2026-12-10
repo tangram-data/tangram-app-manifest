@@ -15,6 +15,7 @@ A manifest is a declarative package. It contains no imperative install logic: th
 | [Application](application.md) | Identity and metadata (`app.pkl`), settings and secrets |
 | [Resources & Actions](resources.md) | The resource model: types, actions, privileges, effects, roles |
 | [App APIs](api.md) | API backend binding and the OpenAPI contract |
+| [Operation hints](operations.md) | Units, reading current state, search, agent view, response transforms (since 1.1.0) |
 | [Connectors](connector.md) | Upstream endpoints, request authentication, OAuth 2.0 |
 | [Agents](agent.md) | Agent identity, tool declarations, bindings, skills |
 | [UI](ui.md) | Published UI components, surfaces, and UI deployment modes |

@@ -1,0 +1,32 @@
+/// Conformance: the valid example renders, and every file in invalid/ is rejected.
+amends "pkl:test"
+
+import "pkl:test"
+import "valid.pkl"
+import "compat/legacy-extractor-subclass.pkl" as legacy
+
+local invalid = import*("invalid/*.pkl")
+
+facts {
+  ["valid example renders every hint"] {
+    valid.output.text.contains("\"readCurrent\"")
+    valid.output.text.contains("\"ResponseHeader\"")
+    valid.output.text.contains("\"mime-text-parts\"")
+  }
+  ["shared agent view is amended per operation"] {
+    valid.listBlocks.openApiMapping.agentView.dropKeys.toList() == List("annotations", "icon", "color", "parent")
+  }
+  ["helpers build the typed locations"] {
+    valid.configure.openApiMapping.readCurrent.revision.sendAs.type == "BodyField"
+    valid.update.openApiMappings[0].readCurrent.revision.readFrom.type == "ResponseHeader"
+  }
+  ["1.0 custom extractor subclasses still work in resource-name fields"] {
+    legacy.output.text.contains("\"newId\"")
+    legacy.output.text.contains("\"workspace\"")
+  }
+  ["every invalid example is rejected"] {
+    for (_path, m in invalid) {
+      test.catchOrNull(() -> m.output.text) != null
+    }
+  }
+}

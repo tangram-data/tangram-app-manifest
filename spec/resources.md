@@ -98,6 +98,7 @@ Each mapping binds the action to one `operationId` in the package's OpenAPI docu
 | `resourceId` | `ResourceNameExtractor?` | Opaque server-assigned identifier, resolved against the platform's resource registry (for APIs that identify by id rather than name). |
 | `newName` | `ResourceNameExtractor?` | For Rename/Update actions: where the new name comes from. |
 | `resourceNameTemplate` / `resourceIdTemplate` / `newNameTemplate` | `String?` | Escape hatches — raw template expressions for cases the typed extractors cannot express (id lookups, deferred evaluation, defaults). A template takes precedence over its typed counterpart. |
+| `inputUnits` / `readCurrent` / `search` / `agentView` / `responseTransform` | see [Operation hints](operations.md) | Optional typed facts about this operation (since 1.1.0). `readCurrent` is not allowed on a Stateless action; `search` only on one. |
 
 ### Name extractors
 
@@ -109,6 +110,10 @@ Extractors are a discriminated union (`type` field) identifying where a value co
 | `QueryParam` | `name` | Query-string parameter (`in: query`) — distinct from `PathParam` because OpenAPI parameter identity is the pair *(name, in)* |
 | `BodyField` | `path` | Request-body field, dot-separated with inline array indices (`obj.items[0].name`) |
 | `ResponseField` | `path` | Response-body field — for server-assigned identifiers only known after the upstream responds |
+| `HeaderParam` | `name` | Request header (`in: header`) — operation hints only (since 1.1.0) |
+| `ResponseHeader` | `name` | Response header — operation hints only (since 1.1.0) |
+
+Resource names and ids (`resourceName`, `resourceId`, `newName`, and `ResourcePrivilegeRequirement.resourceName`) reject `HeaderParam` and `ResponseHeader`. Each variant has a short helper: `pathParam`, `queryParam`, `headerParam`, `bodyField`, `responseField`, `responseHeader` (e.g. `r.bodyField("spec.name")`).
 
 ## Roles
 

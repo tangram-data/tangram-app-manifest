@@ -1,0 +1,2 @@
+import "../../../src/resources.pkl" as r
+x: r.Action = new { name = "A"; idempotent = true; doc = "x"; effect = "Stateless"; openApiMapping { operationId = "o"; agentView { document { items = r.responseField("results") } } } }

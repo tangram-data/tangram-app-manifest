@@ -1,0 +1,106 @@
+/// Every operation hint, as the platform reads it from `resources.OpenApiMapping`.
+module ai.tangram.os.examples.operations
+
+import "../../src/resources.pkl" as r
+import "../../src/operations.pkl" as ops
+
+/// StarRocks-style resize: units, current state, body revision.
+configure: r.Action = new {
+  name = "Configure"; effect = "Reversible"; idempotent = true; doc = "Resize a cluster"
+  openApiMapping {
+    operationId = "configureStarRocksCluster"
+    inputUnits {
+      new { input = r.bodyField("compute.memoryMi"); unit = "MiB" }
+      new { input = r.bodyField("compute.cpuMilli"); unit = "millicores" }
+      new { input = r.headerParam("X-Request-Timeout"); unit = "seconds" }
+    }
+    readCurrent {
+      operationId = "getStarRocksCluster"
+      values = r.responseField("spec")
+      revision { readFrom = r.responseField("revision"); sendAs = r.bodyField("expectedRevision") }
+    }
+  }
+}
+
+/// Standard HTTP: ETag → If-Match. Graph/Google style: body etag → If-Match.
+/// No revision: an unconditional write.
+update: r.Action = new {
+  name = "Update"; effect = "Reversible"; idempotent = true; doc = "Update an item"
+  openApiMappings = List(
+    new r.OpenApiMapping {
+      operationId = "updateWithEtag"
+      readCurrent {
+        operationId = "getItem"; values = r.responseField("item")
+        revision { readFrom = r.responseHeader("ETag"); sendAs = r.headerParam("If-Match") }
+      }
+    },
+    new r.OpenApiMapping {
+      operationId = "updateWithBodyEtag"
+      readCurrent {
+        operationId = "getItem"; values = r.responseField("item")
+        revision { readFrom = r.responseField("etag"); sendAs = r.headerParam("If-Match") }
+      }
+    },
+    new r.OpenApiMapping {
+      operationId = "updateUnconditional"
+      readCurrent { operationId = "getItem"; values = r.responseField("item") }
+    }
+  )
+}
+
+/// Salesforce-style search: literal braces kept around `{query}`.
+search: r.Action = new {
+  name = "Search"; effect = "Stateless"; idempotent = true; doc = "Search records"
+  openApiMapping {
+    operationId = "search"
+    search {
+      query = r.queryParam("q")
+      template = "FIND {{query}} IN ALL FIELDS RETURNING Account(Id, Name) LIMIT 25"
+      escape = "sosl"
+      minQueryChars = 2
+      hits {
+        items = r.responseField("searchRecords")
+        id { "Id" }
+        title { "Name"; "Subject"; "CaseNumber" }
+        type { "attributes.type" }
+      }
+      openWith { ["page"] = "Block.List"; ["database"] = "Database.Query" }
+    }
+  }
+}
+
+/// Notion-style agent view, shared with `local` and amended per operation.
+local notionView = new ops.AgentView {
+  dropKeys { "annotations"; "icon"; "color" }
+  textKeys { "rich_text"; "title" }
+  textField = "plain_text"
+  dropEmpty = true
+  keepNamesUnder { "properties" }
+}
+listBlocks: r.Action = new {
+  name = "List"; effect = "Stateless"; idempotent = true; doc = "List a page's blocks"
+  openApiMapping {
+    operationId = "listBlocks"
+    agentView = (notionView) {
+      dropKeys { "parent" }
+      document {
+        items = r.responseField("results")
+        text = "{type}.rich_text"
+        prefix { ["heading_2"] = "## "; ["bulleted_list_item"] = "- " }
+        modified = "last_edited_time"
+      }
+    }
+  }
+}
+
+/// Gmail-style transform (a Connector app).
+getMessage: r.Action = new {
+  name = "Get"; effect = "Stateless"; idempotent = true; doc = "Read a message"
+  openApiMapping {
+    operationId = "getMessage"
+    responseTransform = "mime-text-parts"
+    agentView { document { text = "decoded.text" } }
+  }
+}
+
+output { renderer = new JsonRenderer {} }

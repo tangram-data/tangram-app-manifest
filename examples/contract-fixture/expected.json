@@ -142,7 +142,12 @@
                 "newName": null,
                 "resourceNameTemplate": null,
                 "resourceIdTemplate": null,
-                "newNameTemplate": null
+                "newNameTemplate": null,
+                "inputUnits": null,
+                "readCurrent": null,
+                "search": null,
+                "agentView": null,
+                "responseTransform": null
               },
               {
                 "operationId": "listRecordsWrapper",
@@ -151,7 +156,12 @@
                 "newName": null,
                 "resourceNameTemplate": null,
                 "resourceIdTemplate": null,
-                "newNameTemplate": null
+                "newNameTemplate": null,
+                "inputUnits": null,
+                "readCurrent": null,
+                "search": null,
+                "agentView": null,
+                "responseTransform": null
               }
             ],
             "presentation": null
@@ -215,7 +225,12 @@
               },
               "resourceNameTemplate": "[{{getNameById(requestBody.record.id)}}]",
               "resourceIdTemplate": "{{requestBody.record.id}}",
-              "newNameTemplate": "{{requestBody.record.newName}}"
+              "newNameTemplate": "{{requestBody.record.newName}}",
+              "inputUnits": null,
+              "readCurrent": null,
+              "search": null,
+              "agentView": null,
+              "responseTransform": null
             },
             "openApiMappings": null,
             "presentation": {
@@ -246,7 +261,12 @@
                 "newName": null,
                 "resourceNameTemplate": null,
                 "resourceIdTemplate": null,
-                "newNameTemplate": null
+                "newNameTemplate": null,
+                "inputUnits": null,
+                "readCurrent": null,
+                "search": null,
+                "agentView": null,
+                "responseTransform": null
               },
               {
                 "operationId": "listRecordsWrapper",
@@ -255,7 +275,12 @@
                 "newName": null,
                 "resourceNameTemplate": null,
                 "resourceIdTemplate": null,
-                "newNameTemplate": null
+                "newNameTemplate": null,
+                "inputUnits": null,
+                "readCurrent": null,
+                "search": null,
+                "agentView": null,
+                "responseTransform": null
               }
             ],
             "presentation": null
@@ -364,7 +389,12 @@
               "newName": null,
               "resourceNameTemplate": null,
               "resourceIdTemplate": null,
-              "newNameTemplate": null
+              "newNameTemplate": null,
+              "inputUnits": null,
+              "readCurrent": null,
+              "search": null,
+              "agentView": null,
+              "responseTransform": null
             },
             "openApiMappings": null,
             "presentation": null

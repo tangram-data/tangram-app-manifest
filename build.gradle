@@ -32,6 +32,10 @@ pkl {
     register('testNotifications') {
       sourceModules = [file('examples/notifications/tests.pkl')]
     }
+    // Every operation hint renders and every examples/operations/invalid/*.pkl is rejected.
+    register('testOperations') {
+      sourceModules = [file('examples/operations/tests.pkl')]
+    }
   }
   evaluators {
     // Renders the `components` property in the example `ui/spec.pkl` the same way the platform loader
@@ -57,6 +61,12 @@ pkl {
       sourceModules = [file('examples/notifications/valid.pkl')]
       outputFormat = 'json'
       outputFile = file('build/examples/notifications.json')
+    }
+    // Renders every operation hint as the platform reads it from OpenApiMapping.
+    register('evalOperationsExample') {
+      sourceModules = [file('examples/operations/valid.pkl')]
+      outputFormat = 'json'
+      outputFile = file('build/examples/operations.json')
     }
     register('evalContractFixture') {
       sourceModules = [file('examples/contract-fixture/fixture.pkl')]

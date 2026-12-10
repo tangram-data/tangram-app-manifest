@@ -1,0 +1,17 @@
+// 1.0 compatibility: an author-defined ResourceNameExtractor subclass still
+// works in resource-name fields.
+import "../../../src/resources.pkl" as r
+
+class LegacyParam extends r.ResourceNameExtractor { type: String = "PathParam"; name: String }
+
+mapping: r.OpenApiMapping = new {
+  operationId = "getThing"
+  resourceName = List(new LegacyParam { name = "id" })
+  resourceId = new LegacyParam { name = "id" }
+  newName = new LegacyParam { name = "newId" }
+}
+requirement: r.ResourcePrivilegeRequirement = new {
+  resourceType = "Workspace"; privilege = "Describe"
+  resourceName = List(new LegacyParam { name = "workspace" })
+}
+output { renderer = new JsonRenderer {} }

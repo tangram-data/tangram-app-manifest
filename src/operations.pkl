@@ -1,0 +1,123 @@
+module ai.tangram.os.operations
+
+// ---------------------------------------------------------------------------
+// Operation hints (since 1.1.0)
+//
+// Optional, typed facts about one API operation, declared on its
+// `resources.OpenApiMapping`. They tell the platform things the OpenAPI
+// document cannot: the unit of a number, how to read the current state before
+// changing it, how app search queries the operation, what an agent needs from
+// its result. The platform checks every hint when the app is registered; a hint
+// that does not match the operation fails the install.
+//
+//   import "@tangram-app-manifest/resources.pkl" as r
+//   new r.OpenApiMapping {
+//     operationId = "configureCluster"
+//     inputUnits { new { input = r.bodyField("memoryMi"); unit = "MiB" } }
+//     readCurrent {
+//       operationId = "getCluster"
+//       values = r.responseField("spec")
+//       revision { readFrom = r.responseField("revision"); sendAs = r.bodyField("expectedRevision") }
+//     }
+//   }
+// ---------------------------------------------------------------------------
+
+import "resources.pkl"
+
+/// Units a numeric input can declare.
+typealias Unit = "bytes"|"KiB"|"MiB"|"GiB"|"millicores"|"cores"|"seconds"|"minutes"|"percent"
+
+/// The unit of one numeric input, so people and agents can write "32Gi" for a
+/// MiB field (saved as 32768) and see values in their unit.
+class InputUnit {
+  /// A numeric input of this operation.
+  input: resources.RequestLocation
+  unit: Unit
+}
+
+/// How to read the current state of what this operation changes. Declaring it
+/// lets callers show current → new, test the current state in conditions, and
+/// (with `revision`) change values relative to what was read.
+class ReadCurrent {
+  /// The read to call: a Stateless operation of the same resource type that
+  /// takes this operation's path parameters.
+  operationId: String(!isEmpty)
+  /// Where the current values of this operation's body inputs sit in the read's
+  /// answer: body field `a.b` is read at `<values.path>.a.b`.
+  values: resources.ResponseField
+  /// Optional: makes the change conditional on nothing having changed since the read.
+  revision: Revision?
+}
+
+/// A version stamp read with the current state and sent back with the change.
+/// The app refuses the change when the stamp is stale (409 or 412).
+class Revision {
+  /// Where the read's answer carries the stamp (a body field or a header such as ETag).
+  readFrom: resources.ResponseField|resources.ResponseHeader
+  /// Where this operation's request sends it back (a body field, or a header such as If-Match).
+  sendAs: resources.BodyField|resources.HeaderParam|resources.QueryParam
+}
+
+/// Where app search finds hits in this operation's answer. Paths inside one hit
+/// are dotted (`fields.summary`); each list is tried in order and the first
+/// present value wins. Empty lists fall back to the platform's generic rules.
+class SearchHits {
+  /// The list of hits; absent = the answer itself is the list.
+  items: resources.ResponseField?
+  id: Listing<String(!isEmpty)> = new {}
+  title: Listing<String(!isEmpty)> = new {}
+  url: Listing<String(!isEmpty)> = new {}
+  modified: Listing<String(!isEmpty)> = new {}
+  /// The hit's kind, when it isn't in `object`, `kind` or `type`.
+  type: Listing<String(!isEmpty)> = new {}
+}
+
+/// How app search uses this operation (Stateless operations only). Declaring it
+/// makes the operation searchable.
+class Search {
+  /// The input that takes the query; absent = the `query` or `q` input.
+  query: (resources.QueryParam|resources.BodyField)?
+  /// The query in the app's own syntax; `{query}` is replaced by the words,
+  /// escaped. Other characters, braces included, are kept as written.
+  template: String(contains("{query}"))?
+  /// `quotes`: backslash `'` and `\`. `sosl`: backslash every SOSL reserved character.
+  escape: "quotes"|"sosl" = "quotes"
+  /// Shorter searches skip this app.
+  minQueryChars: Int(isPositive)?
+  hits: SearchHits?
+  /// A hit's kind → the `Resource.Action` that reads its content, e.g.
+  /// `["page"] = "Block.List"`.
+  openWith: Mapping<String(!isEmpty), String(matches(Regex(#"[^.\s]+\.[^.\s]+"#)))> = new {}
+}
+
+/// How the agent's copy of the answer reads as a document (e.g. for knowledge).
+class DocumentView {
+  /// The list of parts; absent = the whole answer is one part.
+  items: resources.ResponseField?
+  /// Each part's text, a dotted path; `{type}` is replaced by the part's `type`.
+  text: String(!isEmpty)
+  /// Text put before a part, by the part's `type` (e.g. `["heading_2"] = "## "`).
+  prefix: Mapping<String, String> = new {}
+  /// Each part's last-edit time; the latest is the document's.
+  modified: String(!isEmpty)?
+}
+
+/// What the agent sees of this operation's answer. Only the agent's copy
+/// changes; the UI and other callers get the full answer.
+class AgentView {
+  /// Keys removed at any depth.
+  dropKeys: Listing<String(!isEmpty)> = new {}
+  /// Arrays under these keys whose items all carry `textField` become one string.
+  textKeys: Listing<String(!isEmpty)> = new {}
+  textField: String(!isEmpty)?
+  /// Remove nulls and empty arrays/objects.
+  dropEmpty: Boolean = false
+  /// Objects under these keys are keyed by user-chosen names, which are never dropped.
+  keepNamesUnder: Listing<String(!isEmpty)> = new {}
+  document: DocumentView?
+}
+
+/// Built-in rewrites of an answer, applied for every caller.
+/// `mime-text-parts`: adds `decoded.text` / `decoded.html` to an email in MIME
+/// form (Gmail), decoded from base64url, keeping the original.
+typealias ResponseTransform = "mime-text-parts"
