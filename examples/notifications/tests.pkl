@@ -5,6 +5,7 @@ amends "pkl:test"
 import "pkl:test"
 import "valid.pkl"
 import "boundary/limits.pkl"
+import "boundary/fields.pkl"
 
 local invalid = import*("invalid/*.pkl")
 
@@ -12,6 +13,7 @@ facts {
   ["valid example and boundary cases render fully"] {
     valid.output.text.contains("session-stopped")
     limits.output.text.length > 0
+    fields.output.text.length > 0
   }
   ["valid example declares both kinds of type"] {
     valid.types.toList().map((t) -> t.id) == List("access-notebook", "session-stopped")

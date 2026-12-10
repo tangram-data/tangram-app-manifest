@@ -37,7 +37,7 @@ types {
 | `description` | One line under the title in settings. |
 | `group` | Settings section. `id` stays stable when `label` is renamed or translated. |
 | `kind` | `info` (tells someone something) or `decision` (asks someone to decide; stays open until the app resolves it). |
-| `interruptionLevel` | `passive`: inbox only by default. `active` (default): inbox plus the person's default direct channel; email waits while the inbox item is unread. `urgent`: inbox plus direct channel right away, once a workspace admin approves it. |
+| `interruptionLevel` | `passive`: inbox only by default. `active` (default): inbox plus the person's default direct channel. Email waits 10 minutes and is sent only if the inbox item is still unread; reading it first cancels the email. `urgent`: inbox plus direct channel right away, once a workspace admin approves it. |
 | `defaultOn` | The preference people start with. Decisions still reach the inbox when turned off. |
 | `headline` | The notification's headline (see below). |
 | `trigger` | Who sends it. Leave unset when the app's backend sends it. |
@@ -78,9 +78,19 @@ nothing; declaring it only changes the wording, group, interruption level and de
 themselves. New trigger kinds may be added in later versions; a platform that doesn't know a trigger kind skips that
 type rather than rejecting the app.
 
-## Limits
+## Limits and rules
 
-At most 50 types per app, 10 params per headline, headline text 160 characters, title 80, description 200.
+| Item | Rule |
+| --- | --- |
+| Types per app | At most 50, ids unique |
+| `id` | `[a-z][a-z0-9-]{1,62}` (2–63 characters). `access-` ids are reserved for types with an `AccessGranted` trigger |
+| `title` | 1–80 characters |
+| `description` | Up to 200 characters |
+| `group.id` / `group.label` | id like a type id; label 1–40 characters |
+| `headline.text` / `headline.fallback` | 1–160 characters each; `fallback` can't use `{resource}` |
+| Params per headline | At most 10. Names `[a-z][a-zA-Z0-9]{0,31}`, not `actor` or `resource` |
+| Param `description` / `example` | 1–120 / 1–80 characters |
+| Placeholders | `text`: `{actor}`, `{resource}` and declared params. `fallback`: `{actor}` and declared params |
 
 ## Compatibility
 

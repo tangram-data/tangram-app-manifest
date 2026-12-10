@@ -1,0 +1,2 @@
+amends "../../../src/notifications.pkl"
+types { new NotificationType { id = "xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"; title = "x"; headline { text = "x" } } }

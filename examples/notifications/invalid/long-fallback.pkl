@@ -1,0 +1,2 @@
+amends "../../../src/notifications.pkl"
+types { new NotificationType { id = "x-y"; title = "x"; headline { text = "{resource}"; fallback = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" } } }
