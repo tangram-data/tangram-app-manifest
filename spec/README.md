@@ -18,6 +18,7 @@ A manifest is a declarative package. It contains no imperative install logic: th
 | [Connectors](connector.md) | Upstream endpoints, request authentication, OAuth 2.0 |
 | [Agents](agent.md) | Agent identity, tool declarations, bindings, skills |
 | [UI](ui.md) | Published UI components, surfaces, and UI deployment modes |
+| [Notifications](notifications.md) | Notification types an app declares; headlines; platform-sent types |
 | [Deployment](deployment.md) | Components, source artifacts, Helm, infrastructure claims, observability, integrations |
 | [Versioning](versioning.md) | Schema versioning and compatibility policy |
 

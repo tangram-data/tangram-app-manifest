@@ -1,0 +1,84 @@
+module ai.tangram.os.notifications
+
+/// How strongly a type interrupts. Every notification lands in the inbox.
+typealias InterruptionLevel =
+  "passive"   // inbox only by default
+  | "active"  // inbox + the person's default direct channel; email waits while the inbox item is unread
+  | "urgent"  // inbox + direct channel immediately, once a workspace admin approves it for the type
+
+typealias Kind =
+  "info"       // tells someone something
+  | "decision" // asks someone to decide; the inbox item stays open until the producer resolves it
+
+typealias Id = String(matches(Regex(#"[a-z][a-z0-9-]{1,62}"#)))
+
+/// `actor` and `resource` are filled by core and can't be declared.
+typealias ParamName = String(matches(Regex(#"[a-z][a-zA-Z0-9]{0,31}"#)) && this != "actor" && this != "resource")
+
+class Param {
+  /// What the value is, shown to admins in settings.
+  description: String(length.isBetween(1, 120))
+  /// Sample value for settings previews and "Send me a test".
+  example: String(length.isBetween(1, 80))
+}
+
+class Headline {
+  /// "Actor + reason". `{name}` is replaced literally by {actor}, {resource} or a declared param;
+  /// there is no other syntax. Rendered headlines are capped at 200 characters.
+  text: String(length.isBetween(1, 160))
+  /// Used instead of `text` when an event has no resource. Can't use {resource}.
+  /// A missing actor never needs a fallback: {actor} renders as the app's name.
+  fallback: String(length.isBetween(1, 160) && !contains("{resource}"))?
+  params: Mapping<ParamName, Param>(length <= 10) = new {}
+}
+
+/// A settings section. `id` stays stable when the label is renamed or translated.
+class Group {
+  id: Id
+  label: String(length.isBetween(1, 40))
+}
+
+/// Who produces a type. Each kind of trigger is a subclass with a fixed `kind`.
+abstract class Trigger {
+  fixed kind: String
+}
+
+/// Core sends it when someone is given access to a resource of `resourceType`;
+/// it links through the ui spec's `resourceTypeUri`.
+class AccessGranted extends Trigger {
+  fixed kind = "access-granted"
+  /// A resource type this app declares in api/resources.pkl.
+  resourceType: String
+}
+
+open class NotificationType {
+  /// Stable id. Never reuse an id for a different purpose: consent and approvals follow the id.
+  /// `access-` is reserved for AccessGranted types, whose id must be `access-<resourceType lowercased>`.
+  id: Id
+  /// Settings label and the "reason" shown on each item, e.g. "Notebook run failed".
+  title: String(length.isBetween(1, 80))
+  description: String(length <= 200)?
+  group: Group?
+  kind: Kind = "info"
+  interruptionLevel: InterruptionLevel = "active"
+  /// The preference a person starts with (Courier OPTED_IN / OPTED_OUT). Decisions still reach the inbox.
+  defaultOn: Boolean = true
+  headline: Headline
+  /// Who produces it. Null = the app's own backend sends it.
+  trigger: Trigger?
+}
+
+local placeholder = Regex(#"\{([A-Za-z0-9_]+)\}"#)
+local function names(text: String): List<String> = placeholder.findMatchesIn(text).map((m) -> m.groups[1].value)
+/// Placeholders: `text` may use actor, resource and declared params; `fallback` the same without resource.
+local function validHeadline(h: Headline): Boolean =
+  names(h.text).every((n) -> n == "actor" || n == "resource" || h.params.containsKey(n))
+    && (h.fallback == null || names(h.fallback!!).every((n) -> n == "actor" || h.params.containsKey(n)))
+
+local function validAccess(t: NotificationType): Boolean =
+  if (t.trigger is AccessGranted)
+    t.id == "access-" + (t.trigger as AccessGranted).resourceType.toLowerCase()
+      && t.kind == "info" && t.headline.params.isEmpty
+  else !t.id.startsWith("access-")
+
+types: Listing<NotificationType>(length <= 50 && isDistinctBy((t) -> t.id) && toList().every((t) -> validAccess(t) && validHeadline(t.headline)))

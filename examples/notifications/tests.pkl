@@ -1,0 +1,20 @@
+/// Conformance: the valid example renders, and every file in invalid/ is rejected.
+/// Core runs the same fixtures against its own validation.
+amends "pkl:test"
+
+import "pkl:test"
+import "valid.pkl"
+
+local invalid = import*("invalid/*.pkl")
+
+facts {
+  ["valid example declares both kinds of type"] {
+    valid.types.toList().map((t) -> t.id) == List("access-notebook", "session-stopped")
+    valid.types.toList().first.trigger.kind == "access-granted"
+  }
+  ["every invalid example is rejected"] {
+    for (_path, m in invalid) {
+      test.catchOrNull(() -> m.output.text) != null
+    }
+  }
+}

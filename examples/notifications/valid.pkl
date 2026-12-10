@@ -1,0 +1,17 @@
+amends "../../src/notifications.pkl"
+local sharing = new Group { id = "sharing"; label = "Sharing" }
+types {
+  new NotificationType {
+    id = "access-notebook"; title = "Notebook shared with you"; group = sharing
+    headline { text = "{actor} shared {resource} with you" }
+    trigger = new AccessGranted { resourceType = "Notebook" }
+  }
+  new NotificationType {
+    id = "session-stopped"; title = "Notebook session stopped"; interruptionLevel = "passive"
+    group { id = "sessions"; label = "Sessions" }
+    headline {
+      text = "Your session for {resource} stopped after {minutes} minutes idle"
+      params { ["minutes"] { description = "Idle minutes before the stop"; example = "15" } }
+    }
+  }
+}

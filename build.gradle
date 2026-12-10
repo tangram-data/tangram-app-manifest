@@ -27,6 +27,12 @@ pkl {
       }
     }
   }
+  tests {
+    // The valid example renders and every examples/notifications/invalid/*.pkl is rejected.
+    register('testNotifications') {
+      sourceModules = [file('examples/notifications/tests.pkl')]
+    }
+  }
   evaluators {
     // Renders the `components` property in the example `ui/spec.pkl` the same way the platform loader
     // does (evaluate the `components` expression to JSON); fails on schema drift.
@@ -46,6 +52,12 @@ pkl {
     // Renders one representative value from every domain moved out of the
     // former core.pkl module. Null properties remain visible so removing or
     // defaulting a nullable field cannot pass as an equivalent contract.
+    // Renders the example notifications declaration as the platform reads it.
+    register('evalNotificationsExample') {
+      sourceModules = [file('examples/notifications/valid.pkl')]
+      outputFormat = 'json'
+      outputFile = file('build/examples/notifications.json')
+    }
     register('evalContractFixture') {
       sourceModules = [file('examples/contract-fixture/fixture.pkl')]
       expression = 'new JsonRenderer { omitNullProperties = false }.renderValue(fixture)'

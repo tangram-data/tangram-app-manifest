@@ -1,0 +1,2 @@
+amends "../../../src/notifications.pkl"
+types { new NotificationType { id = "access-notebook"; title = "x"; kind = "decision"; headline { text = "x" }; trigger = new AccessGranted { resourceType = "Notebook" } } }
