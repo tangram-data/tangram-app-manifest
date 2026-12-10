@@ -1,0 +1,2 @@
+amends "../../../src/notifications.pkl"
+types { for (i in IntSeq(1, 51)) { new NotificationType { id = "t-\(i)"; title = "x"; headline { text = "x" } } } }
