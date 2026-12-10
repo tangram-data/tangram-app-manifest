@@ -7,7 +7,7 @@ consume the canonical camelCase JSON emitted by Pkl.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from types import MappingProxyType
@@ -247,6 +247,9 @@ class ResponseField(ResourceNameExtractor):
     path: str
 
 
+OPERATION_HINT_KEYS = ("inputUnits", "readCurrent", "search", "agentView", "responseTransform")
+
+
 @dataclass(frozen=True, slots=True)
 class OpenApiMapping:
     operation_id: str
@@ -256,10 +259,13 @@ class OpenApiMapping:
     resource_name_template: str | None = None
     resource_id_template: str | None = None
     new_name_template: str | None = None
+    # operation hints (manifest 1.1.0) as declared; checked by operation_hints.py
+    hints: Mapping[str, Any] | None = field(default=None, compare=False, hash=False)
 
     @classmethod
     def from_dict(cls, value: Any, path: str) -> "OpenApiMapping":
         obj = _object(value, path)
+        hints = {k: obj[k] for k in OPERATION_HINT_KEYS if obj.get(k) is not None}
         raw_resource_name = obj.get("resourceName")
         return cls(
             operation_id=_string(obj.get("operationId"), f"{path}.operationId"),  # type: ignore[arg-type]
@@ -300,6 +306,7 @@ class OpenApiMapping:
             new_name_template=_string(
                 obj.get("newNameTemplate"), f"{path}.newNameTemplate", optional=True
             ),
+            hints=hints or None,
         )
 
 

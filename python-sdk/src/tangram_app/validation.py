@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 import json
 from pathlib import Path
@@ -11,6 +11,7 @@ from typing import Any, Mapping, Protocol, Sequence
 from urllib.parse import urlparse
 
 from .connector_templates import oauth_ref_problems, upstream_problems
+from .operation_hints import validate_operation_hints
 from .errors import ManifestValidationError, TangramAppError
 from .manifest import (
     ApplicationType,
@@ -68,6 +69,9 @@ class OperationParameters:
     query: frozenset[str]
     header: frozenset[str]
     cookie: frozenset[str]
+    # the raw operation and its document, for schema checks (operation_hints.py)
+    operation: Mapping[str, Any] | None = field(default=None, compare=False, hash=False)
+    document: Mapping[str, Any] | None = field(default=None, compare=False, hash=False)
 
 
 class _Findings:
@@ -167,6 +171,7 @@ def validate_manifest(
     _validate_resource_types(package, findings)
     operations = _validate_api(package, manifests, findings)
     _validate_action_mappings(package, operations, findings)
+    validate_operation_hints(package, operations, findings)
     _validate_type_specific(package, manifests, findings)
     _validate_ui(package, manifests, findings)
     return ValidationResult(package, tuple(findings.items))
@@ -532,6 +537,8 @@ def _index_openapi(
                 query=frozenset(by_location["query"]),
                 header=frozenset(by_location["header"]),
                 cookie=frozenset(by_location["cookie"]),
+                operation=operation,
+                document=document,
             )
     findings.ok("openapi.loaded", source, f"parsed {len(operations)} operation(s)")
     return operations

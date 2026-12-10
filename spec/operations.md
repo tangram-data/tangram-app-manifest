@@ -158,6 +158,7 @@ A hint that does not match its operation fails the install with a clear error; i
 - Every location exists on its operation; header parameters are declared `in: header`; unit inputs are numeric.
 - `readCurrent.operationId` names a Stateless operation of the same resource type taking this operation's path parameters; `values` exists in its typed `200` schema; `revision.sendAs` is a string input.
 - `search.query` is a string input; every `openWith` target is a declared action.
+- `search.hits.items` and `agentView.document.items` exist in the operation's `200` response schema. When that response has no typed schema they can't be checked, and the platform warns instead.
 - `responseTransform` appears only in Connector apps.
 
 ## Replaces
