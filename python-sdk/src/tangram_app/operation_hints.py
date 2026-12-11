@@ -185,10 +185,13 @@ class _Checker:
         answer, headers = _ok_response(read_document, _obj(read.operation))
         if answer is not None and not _declares_structure(read_document, answer):
             answer = None
-        values = _obj(declared.get("values"))
+        values = declared.get("values")
+        path = values.get("path") if isinstance(values, Mapping) and values.get("type") == "ResponseField" else None
+        if not isinstance(path, str):
+            self.error("hints.location", "readCurrent.values: must be a ResponseField")
         if answer is None:
             self.error("hints.read_untyped", f"readCurrent: {read_id!r} needs a typed 200 response schema")
-        elif _at(read_document, answer, str(values.get("path", ""))) is None:
+        elif isinstance(path, str) and path and _at(read_document, answer, path) is None:  # "" = whole answer
             self.error(
                 "hints.values_path",
                 f"readCurrent.values: {values.get('path')!r} is not in {read_id!r}'s 200 response schema",

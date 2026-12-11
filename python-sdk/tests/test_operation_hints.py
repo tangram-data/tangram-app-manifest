@@ -155,6 +155,10 @@ class OperationHintTests(unittest.TestCase):
         self.assertIn("hints.read_operation", self._codes(configure=read(operationId="getOther")))
         self.assertIn("hints.read_not_stateless", self._codes(get_effect="Reversible"))
         self.assertIn("hints.values_path", self._codes(configure=read(values={"type": "ResponseField", "path": "status"})))
+        self.assertEqual(set(), self._codes(configure=read(values={"type": "ResponseField", "path": ""})))
+        self.assertIn("hints.location", self._codes(configure=read(values={"type": "ResponseField"})))
+        self.assertIn("hints.location", self._codes(configure=read(values={"type": "ResponseField", "path": 7})))
+        self.assertIn("hints.location", self._codes(configure=read(values={"type": "BodyField", "path": "spec"})))
 
     def test_read_must_take_this_operations_path_params(self):
         moved = copy.deepcopy(DOCUMENT)
@@ -192,6 +196,17 @@ class OperationHintTests(unittest.TestCase):
         untyped["components"]["responses"]["Ok"] = {"description": "ok"}
         codes = {c for c, _ in _validate(search=hits, document=untyped, warnings=True)}
         self.assertEqual(codes, {"hints.answer_untyped"})
+        bare = copy.deepcopy(DOCUMENT)  # a bare object names no fields: untyped too
+        bare["components"]["responses"]["Ok"] = {"description": "ok", "content": {"application/json": {"schema": {"type": "object"}}}}
+        codes = {c for c, _ in _validate(search=hits, document=bare, warnings=True)}
+        self.assertEqual(codes, {"hints.answer_untyped"})
+        closed = copy.deepcopy(bare)  # a closed object declares that no field exists
+        closed["components"]["responses"]["Ok"]["content"]["application/json"]["schema"]["additionalProperties"] = False
+        self.assertIn("hints.answer_path", self._codes(search=hits, document=closed))
+        for listed in ({"const": {}}, {"enum": [{}]}):  # listed values decide the shape
+            only = copy.deepcopy(bare)
+            only["components"]["responses"]["Ok"]["content"]["application/json"]["schema"] = {"type": "object", **listed}
+            self.assertIn("hints.answer_path", self._codes(search=hits, document=only))
 
     def test_read_current_uses_the_200_response_only(self):
         created = copy.deepcopy(DOCUMENT)

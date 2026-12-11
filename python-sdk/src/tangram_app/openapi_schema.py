@@ -153,13 +153,18 @@ def _json_type(value: Any) -> str:
 
 
 def _declares_structure(document: Mapping[str, Any], schema: Any) -> bool:
-    """Whether the schema says anything about its shape (a type, properties or items)."""
-    return _types_of(document, schema) is not None or any(
+    """Whether the schema says anything about its shape (a type, properties or items).
+    A bare `type: object` names no fields, so it counts as untyped."""
+    types = _types_of(document, schema)
+    return (types is not None and types != {"object"}) or any(
         isinstance(v.get("properties"), Mapping)
         or v.get("items") is not None
         or isinstance(v.get("prefixItems"), list)
         or isinstance(v.get("additionalProperties"), Mapping)
+        or v.get("additionalProperties") is False  # a closed object: no field exists
         or isinstance(v.get("patternProperties"), Mapping)
+        or "const" in v
+        or "enum" in v
         for v in _variants(document, schema)
     )
 

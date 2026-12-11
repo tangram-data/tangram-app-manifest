@@ -69,7 +69,7 @@ How to read the current state of what this operation changes. Not allowed on a S
 | Field | Type | Meaning |
 |---|---|---|
 | `operationId` | `String` | The read to call. MUST be a Stateless operation of the same resource type that takes this operation's path parameters. |
-| `values` | `ResponseField` | Where the current values of this operation's body inputs sit in the read's answer: body field `a.b` is read at `<values>.a.b`. |
+| `values` | `ResponseField` | Where the current values of this operation's body inputs sit in the read's answer: body field `a.b` is read at `<values>.a.b`; `r.responseField("")` means the whole answer. |
 | `revision` | `Revision?` | Optional version stamp, see below. |
 
 ### Revision
