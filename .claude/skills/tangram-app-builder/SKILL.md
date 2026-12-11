@@ -74,7 +74,7 @@ amends "pkl:Project"
 
 dependencies {
   ["tangram-app-manifest"] {
-    uri = "package://pkg.pkl-lang.org/github.com/tangram-data/tangram-app-manifest/tangram-app-manifest@1.0.0"
+    uri = "package://pkg.pkl-lang.org/github.com/tangram-data/tangram-app-manifest/tangram-app-manifest@1.1.0"
   }
 }
 ```
@@ -183,6 +183,17 @@ app = FastAPI()
 def list_orders():
     return [{"id": 1, "status": "open"}]
 ```
+
+### Operation hints (optional)
+
+On an action's `openApiMapping` you can tell Tangram more about the call
+(schema 1.1.0+, see `spec/operations.md`): `inputUnits` (e.g. a field is in
+MiB, so agents and auto-fix limits use the right unit), `readCurrent` (the
+Get that returns current values and revision for a Configure/Update; enables
+auto-fix conditions on `current.<path>` and safe writes), `search` (make a
+Stateless action searchable), `agentView` (trim big answers for agents).
+Use these instead of any `x-tangram-*` OpenAPI extension other than
+`x-tangram-upstream`.
 
 ## The loop
 

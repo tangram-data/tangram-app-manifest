@@ -43,7 +43,7 @@ my-connector/
 ```
 
 `manifests/PklProject` is identical to the app-builder one (dependency on
-`package://pkg.pkl-lang.org/github.com/tangram-data/tangram-app-manifest/tangram-app-manifest@1.0.0`,
+`package://pkg.pkl-lang.org/github.com/tangram-data/tangram-app-manifest/tangram-app-manifest@1.1.0`,
 then `pkl project resolve` inside `manifests/`).
 
 ## app.pkl
@@ -172,6 +172,12 @@ mailbox. Input/output schemas here become the actions' tool schemas: keep
 them small and typed. Vendor host quirks are real: some products serve the
 API from a different host than the product domain (Google Drive/Calendar
 use `www.googleapis.com`; `drive.googleapis.com` answers HTML 404s).
+
+Optional per-operation hints on `openApiMapping` (schema 1.1.0+, see
+`spec/operations.md`): `search` (route global search to a list/query
+action), `agentView` (trim vendor JSON for agents), `responseTransform =
+"mime-text-parts"` (decode MIME bodies, e.g. mail). Only
+`x-tangram-upstream` stays an OpenAPI extension.
 
 ## Verify loop
 

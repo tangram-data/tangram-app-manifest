@@ -47,7 +47,7 @@ Only `app.pkl` is universally REQUIRED. Every other file is required conditional
 ```pkl
 dependencies {
   ["tangram-app-manifest"] {
-    uri = "package://pkg.pkl-lang.org/github.com/tangram-data/tangram-app-manifest/tangram-app-manifest@1.0.0"
+    uri = "package://pkg.pkl-lang.org/github.com/tangram-data/tangram-app-manifest/tangram-app-manifest@1.1.0"
   }
 }
 ```
