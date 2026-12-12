@@ -11,6 +11,7 @@
       "id": "id",
       "title": "title",
       "url": "_links.webui",
+      "urlBase": "_links.base",
       "modified": "version.createdAt",
       "containerOf": [
         {
@@ -54,6 +55,8 @@
         },
         "id": "id",
         "title": "name",
+        "url": "_links.webui",
+        "urlBase": "_links.base",
         "parentOf": [],
         "scopes": {},
         "pages": {

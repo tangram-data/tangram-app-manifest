@@ -27,7 +27,7 @@ SCHEMA: dict[str, dict[str, Any]] = {
     },
     "Scan": {
         "action": "action", "arguments=": _ARGS, "items": ("obj", "ResponseField"), "id": "path",
-        "title?": "path", "url?": "path", "modified?": "path", "type?": "path",
+        "title?": "path", "url?": "path", "urlBase?": "path", "modified?": "path", "type?": "path",
         "containerOf=": ("list", ("obj", "Ref")), "scopes=": ("map", ("obj", "Scope")),
         "skipWhen=": ("pmap", ("list", "str_any")), "incompleteWhen?": "path", "pages?": _PAGES,
     },
@@ -35,7 +35,7 @@ SCHEMA: dict[str, dict[str, Any]] = {
     "Scope": {"argument?": "str", "arguments=": _ARGS, "coverage": ("enum", "direct", "subtree")},
     "ContainerList": {
         "action": "action", "arguments=": _ARGS, "items": ("obj", "ResponseField"), "id": "path",
-        "title": "path", "url?": "path", "parentOf=": ("list", ("obj", "Ref")), "incompleteWhen?": "path",
+        "title": "path", "url?": "path", "urlBase?": "path", "parentOf=": ("list", ("obj", "Ref")), "incompleteWhen?": "path",
         "scopes=": ("map", ("obj", "Scope")), "pages?": _PAGES,
     },
     "Changes": {

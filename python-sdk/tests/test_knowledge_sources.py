@@ -114,6 +114,21 @@ class KnowledgeSourcesTest(unittest.TestCase):
     def confluence(self):
         return copy.deepcopy(CONFLUENCE)
 
+    def test_url_base_needs_url(self):
+        s = self.confluence()
+        del s["pages"]["full"]["url"]
+        del s["pages"]["containers"]["space"]["url"]
+        base = "knowledgeSources.pages."
+        self.assertEqual(_errors(s), {
+            ("knowledge.url_base", base + "full.urlBase"),
+            ("knowledge.url_base", base + "containers.space.urlBase"),
+        })
+
+    def test_url_base_is_a_path(self):
+        s = self.confluence()
+        s["pages"]["full"]["urlBase"] = "_links..base"
+        self.assertEqual(_errors(s), {("knowledge.path", "knowledgeSources.pages.full.urlBase")})
+
     def test_unknown_action(self):
         s = self.confluence()
         s["pages"]["full"]["action"] = "Page.Missing"

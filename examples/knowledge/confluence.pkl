@@ -7,9 +7,10 @@ import "../../src/resources.pkl" as r
 knowledgeSources: k.Sources = new { ["pages"] {
   doc = "Confluence pages"
   containers { ["space"] { action = "Space.List"; items = r.responseField("results"); id = "id"; title = "name"
+                           url = "_links.webui"; urlBase = "_links.base"
                            pages { readFrom = "_links.next"; sendAs = "parameters.cursor"; urlParam = "cursor" } } }
   full { action = "Page.List"; items = r.responseField("results"); id = "id"; title = "title"
-         url = "_links.webui"; modified = "version.createdAt"
+         url = "_links.webui"; urlBase = "_links.base"; modified = "version.createdAt"
          containerOf { new k.Ref { path = "spaceId"; kinds { "space" } } }
          scopes { ["space"] { argument = "parameters.space-id"; coverage = "subtree" } }
          pages { readFrom = "_links.next"; sendAs = "parameters.cursor"; urlParam = "cursor" } }

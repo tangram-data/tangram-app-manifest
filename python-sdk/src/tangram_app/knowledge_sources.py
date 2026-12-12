@@ -129,6 +129,8 @@ class _Source:
             args.update(_named(scope.get("arguments"), f"{field}.scopes.{kind}.arguments"))
         self.call(listing["action"], f"{field}.action", args)
         self.refs(listing.get("containerOf"), f"{field}.containerOf")
+        if listing.get("urlBase") is not None and listing.get("url") is None:
+            self.error("knowledge.url_base", f"{field}.urlBase", "urlBase prefixes url; declare url too")
 
     def lookup(self, lookup: Mapping[str, Any], field: str) -> None:
         args = _named(lookup.get("arguments"), f"{field}.arguments")

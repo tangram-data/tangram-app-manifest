@@ -61,6 +61,8 @@ class Scan {
   id: Path
   title: Path?
   url: Path?
+  /// Response path (not item) whose value prefixes relative `url`s (Confluence `_links.base`).
+  urlBase: Path?
   modified: Path?
   /// Picks a reader in `reader.byType`.
   type: Path?
@@ -99,6 +101,8 @@ class ContainerList {
   id: Path
   title: Path
   url: Path?
+  /// Response path (not item) whose value prefixes relative `url`s.
+  urlBase: Path?
   /// Its parent container.
   parentOf: Listing<Ref> = new {}
   incompleteWhen: Path?

@@ -61,6 +61,7 @@ Three kinds of value appear throughout:
 | `items` | `ResponseField` | The list of items in the answer. |
 | `id` | path | Required. The item's id. |
 | `title`, `url`, `modified` | path? | Shown in Knowledge; `modified` lets unchanged items be skipped. |
+| `urlBase` | path? | A path in the listing answer (not in the item) whose value is put in front of relative `url`s, e.g. Confluence `_links.base` (`https://<site>.atlassian.net/wiki`). Absolute `url`s are kept as they are; a relative `url` with no base is left out (so in change events and lookups, which have no listing answer). Needs `url`. |
 | `type` | path? | Picks a reader in `reader.byType`. |
 | `containerOf` | `Listing<Ref>` | Which containers the item is in. This decides routing. |
 | `scopes` | `Mapping<String, Scope>` | Container kind → how to list just that container. Scopes only narrow a listing. |
@@ -79,7 +80,7 @@ replaces `{id}` in `arguments` values. `coverage` is `"subtree"` (everything und
 
 ### `ContainerList`
 
-Like `Scan`, for containers: `action`, `arguments`, `items`, `id`, `title` (required), `url`, `parentOf`
+Like `Scan`, for containers: `action`, `arguments`, `items`, `id`, `title` (required), `url`, `urlBase`, `parentOf`
 (its parent container, a `Listing<Ref>`), `incompleteWhen`, `scopes` (list the containers inside one container),
 `pages`. When `items` names a single object, the listing is one container (e.g. "My Drive").
 
@@ -165,9 +166,10 @@ import "@tangram-app-manifest/resources.pkl" as r
 knowledgeSources: k.Sources = new { ["pages"] {
   doc = "Confluence pages"
   containers { ["space"] { action = "Space.List"; items = r.responseField("results"); id = "id"; title = "name"
+                           url = "_links.webui"; urlBase = "_links.base"
                            pages { readFrom = "_links.next"; sendAs = "parameters.cursor"; urlParam = "cursor" } } }
   full { action = "Page.List"; items = r.responseField("results"); id = "id"; title = "title"
-         url = "_links.webui"; modified = "version.createdAt"
+         url = "_links.webui"; urlBase = "_links.base"; modified = "version.createdAt"
          containerOf { new k.Ref { path = "spaceId"; kinds { "space" } } }
          scopes { ["space"] { argument = "parameters.space-id"; coverage = "subtree" } }
          pages { readFrom = "_links.next"; sendAs = "parameters.cursor"; urlParam = "cursor" } }
