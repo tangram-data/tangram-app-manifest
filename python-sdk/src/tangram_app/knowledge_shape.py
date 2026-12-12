@@ -22,7 +22,7 @@ _ARGS = ("map", "str_any")
 _PAGES = ("obj", "Pages")
 SCHEMA: dict[str, dict[str, Any]] = {
     "Source": {
-        "doc": "str", "full": ("obj", "Scan"), "incremental?": ("obj", "Changes"), "read": ("obj", "Reader"),
+        "doc": "str", "full": ("obj", "Scan"), "incremental?": ("obj", "Changes"), "reader": ("obj", "Reader"),
         "containers=": ("map", ("obj", "ContainerList")), "complete=": "bool",
     },
     "Scan": {
@@ -57,7 +57,7 @@ SCHEMA: dict[str, dict[str, Any]] = {
         "parts?": ("obj", "ResponseField"), "partText?": "path", "pages?": _PAGES,
         "children?": ("obj", "Children"), "byType=": ("map", ("obj", "Reader")),
     },
-    "Children": {"when": "path", "id": "path", "maxDepth=": ("int", 1, 10)},
+    "Children": {"hasChildren": "path", "id": "path", "maxDepth=": ("int", 1, 10)},
     "ResponseField": {"type=": ("enum", "ResponseField"), "path": "path0"},
 }
 

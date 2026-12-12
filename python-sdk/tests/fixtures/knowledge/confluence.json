@@ -34,7 +34,7 @@
         "urlParam": "cursor"
       }
     },
-    "read": {
+    "reader": {
       "action": "Page.Get",
       "id": "parameters.id",
       "arguments": {

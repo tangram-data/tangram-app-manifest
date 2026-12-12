@@ -16,7 +16,7 @@ facts {
   }
   ["defaults"] {
     confluence.knowledgeSources["pages"].complete == true
-    confluence.knowledgeSources["pages"].`read`.byType.isEmpty
+    confluence.knowledgeSources["pages"].reader.byType.isEmpty
     drive.knowledgeSources["files"].incremental.expired == 410
     drive.knowledgeSources["files"].incremental.lookup.item == ""
     drive.knowledgeSources["files"].full.items.type == "ResponseField"

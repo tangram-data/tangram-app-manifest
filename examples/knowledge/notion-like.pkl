@@ -9,8 +9,8 @@ knowledgeSources: k.Sources = new { ["pages"] {
   complete = false
   full { action = "Page.List"; items = r.responseField("results"); id = "id"
          pages { readFrom = "next_cursor"; sendAs = "requestBody.start_cursor" } }
-  `read` { action = "Block.List"; id = "parameters.block_id"; format = "markdown"
+  reader { action = "Block.List"; id = "parameters.block_id"; format = "markdown"
          parts = r.responseField("results"); partText = "{type}.rich_text"
          pages { readFrom = "next_cursor"; sendAs = "parameters.start_cursor" }
-         children { `when` = "has_children"; id = "id"; maxDepth = 5 } }
+         children { hasChildren = "has_children"; id = "id"; maxDepth = 5 } }
 } }

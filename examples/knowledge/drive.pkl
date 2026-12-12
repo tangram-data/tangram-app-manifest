@@ -70,7 +70,7 @@ knowledgeSources: k.Sources = new { ["files"] {
                 }
                 pages { readFrom = "nextPageToken"; sendAs = "parameters.pageToken" }
                 checkpoint { readFrom = "newStartPageToken"; sendAs = "parameters.pageToken" } }
-  `read` { action = "File.Download"; id = "parameters.fileId"; format = "file"
+  reader { action = "File.Download"; id = "parameters.fileId"; format = "file"
          arguments { ["parameters.supportsAllDrives"] = "true"; ["parameters.alt"] = "media" }
          byType {
            ["application/vnd.google-apps.document"]    { action = "File.Export"; id = "parameters.fileId"; format = "file"

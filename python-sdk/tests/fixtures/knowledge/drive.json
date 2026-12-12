@@ -145,7 +145,7 @@
       },
       "expired": 410
     },
-    "read": {
+    "reader": {
       "action": "File.Download",
       "id": "parameters.fileId",
       "arguments": {

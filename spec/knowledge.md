@@ -9,7 +9,7 @@ Tangram keeps the copies in step. The copies follow the Space's permissions, not
 A source says, using actions the app already declares:
 
 - how to **list** every item, page by page (`full`);
-- how to **read** one item's complete content (`read`);
+- how to **read** one item's complete content (reader);
 - optionally, which **containers** items live in (spaces, drives, folders), so admins can route each one to a Space;
 - optionally, what **changed** since the last run (`incremental`), so Tangram doesn't relist everything.
 
@@ -26,13 +26,10 @@ knowledgeSources: k.Sources = new {
     doc = "Pages"
     full { action = "Page.List"; items = r.responseField("results"); id = "id"; title = "title"
            pages { readFrom = "next_cursor"; sendAs = "parameters.cursor" } }
-    `read` { action = "Page.Get"; id = "parameters.id"; format = "markdown"; content = "markdown" }
+    reader { action = "Page.Get"; id = "parameters.id"; format = "markdown"; content = "markdown" }
   }
 }
 ```
-
-`read` and `when` are Pkl keywords, so they are written in backticks. The JSON the platform reads has plain
-`read` and `when` keys.
 
 Three kinds of value appear throughout:
 
@@ -51,7 +48,7 @@ Three kinds of value appear throughout:
 |---|---|---|
 | `doc` | `String` | Shown to the admin. |
 | `full` | `Scan` | Required. Lists every item. |
-| `read` | `Reader` | Required. Reads one item completely. |
+| reader | `Reader` | Required. Reads one item completely. |
 | `incremental` | `Changes?` | What changed since a stored checkpoint. |
 | `containers` | `Mapping<String, ContainerList>` | Container listings, by container kind. Empty: one root, "everything this connection can see". |
 | `complete` | `Boolean` = `true` | `false`: a finished full scan doesn't prove an item is gone, so nothing is deleted for being absent. |
@@ -64,7 +61,7 @@ Three kinds of value appear throughout:
 | `items` | `ResponseField` | The list of items in the answer. |
 | `id` | path | Required. The item's id. |
 | `title`, `url`, `modified` | path? | Shown in Knowledge; `modified` lets unchanged items be skipped. |
-| `type` | path? | Picks a reader in `read.byType`. |
+| `type` | path? | Picks a reader in `reader.byType`. |
 | `containerOf` | `Listing<Ref>` | Which containers the item is in. This decides routing. |
 | `scopes` | `Mapping<String, Scope>` | Container kind → how to list just that container. Scopes only narrow a listing. |
 | `skipWhen` | `Mapping<String, Listing<String>>` | Item path → values that make it ineligible (trashed, shortcuts). Also applied to change events. Skipped items show as skipped, with the reason. |
@@ -125,7 +122,7 @@ parameter of it to send.
 | `content` | path? | `text`/`markdown`/`html`: where the text is. Not used with `file`, which takes the raw answer and its content type. |
 | `parts`, `partText` | | Content as a list of parts (blocks), and each part's text path. Set both or neither. |
 | `pages` | `Pages?` | Content that spans several answers. |
-| `children` | `Children?` | Parts that have parts of their own: `when` (part path that says so), `id` (the part's id, read again with this reader), `maxDepth` (1–10, default 8). |
+| `children` | `Children?` | Parts that have parts of their own: `hasChildren` (part path that says so), `id` (the part's id, read again with this reader), `maxDepth` (1–10, default 8). |
 | `byType` | `Mapping<String, Reader>` | Item type (from `full.type`) → a different reader. |
 
 ## Rules
@@ -135,7 +132,7 @@ Checked when the app is registered (and by `tangram app manifest validate`):
 - Required fields are present, values have the declared types, and the constraints above hold (also for
   declarations that skip the Pkl types).
 - Every action named (`full`, `containers`, `incremental` and its `baseline`, `lookup`, `containerLookup`,
-  `read` and every `byType` reader) exists, is `Read` + `Stateless`, and has an `openApiMapping`.
+  reader and every `byType` reader) exists, is `Read` + `Stateless`, and has an `openApiMapping`.
 - Paths are dotted (`a.b[0].c`); only `items`/`parts` paths and `Lookup.item` may be `""`.
 - Every argument name (`arguments` keys, `Scope.argument`, `Pages.sendAs`, `Lookup.id`, `Reader.id`,
   `perContainerArgument`) is an input of that action's operation: `parameters.<name>` (path, query, header or
@@ -174,7 +171,7 @@ knowledgeSources: k.Sources = new { ["pages"] {
          containerOf { new k.Ref { path = "spaceId"; kinds { "space" } } }
          scopes { ["space"] { argument = "parameters.space-id"; coverage = "subtree" } }
          pages { readFrom = "_links.next"; sendAs = "parameters.cursor"; urlParam = "cursor" } }
-  `read` { action = "Page.Get"; id = "parameters.id"; arguments { ["parameters.body-format"] = "storage" }
+  reader { action = "Page.Get"; id = "parameters.id"; arguments { ["parameters.body-format"] = "storage" }
          format = "html"; content = "body.storage.value" }   // storage format is XHTML
 } }
 ```
@@ -254,7 +251,7 @@ knowledgeSources: k.Sources = new { ["files"] {
                 }
                 pages { readFrom = "nextPageToken"; sendAs = "parameters.pageToken" }
                 checkpoint { readFrom = "newStartPageToken"; sendAs = "parameters.pageToken" } }
-  `read` { action = "File.Download"; id = "parameters.fileId"; format = "file"
+  reader { action = "File.Download"; id = "parameters.fileId"; format = "file"
          arguments { ["parameters.supportsAllDrives"] = "true"; ["parameters.alt"] = "media" }
          byType {
            ["application/vnd.google-apps.document"]    { action = "File.Export"; id = "parameters.fileId"; format = "file"

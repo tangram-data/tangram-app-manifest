@@ -127,24 +127,24 @@ class KnowledgeSourcesTest(unittest.TestCase):
         f["incremental"]["baseline"] = "Nope.Start"
         f["incremental"]["lookup"]["action"] = "Nope.Get"
         f["incremental"]["containerLookup"]["drive"]["action"] = "Nope.Drive"
-        f["read"]["action"] = "Nope.Download"
-        f["read"]["byType"]["application/vnd.google-apps.document"]["action"] = "Nope.Export"
+        f["reader"]["action"] = "Nope.Download"
+        f["reader"]["byType"]["application/vnd.google-apps.document"]["action"] = "Nope.Export"
         base = "knowledgeSources.files."
         self.assertEqual(_errors(s), {("knowledge.action_unknown", base + p) for p in (
             "containers.drive.action", "incremental.action", "incremental.baseline", "incremental.lookup.action",
-            "incremental.containerLookup.drive.action", "read.action",
-            "read.byType.application/vnd.google-apps.document.action",
+            "incremental.containerLookup.drive.action", "reader.action",
+            "reader.byType.application/vnd.google-apps.document.action",
         )})
 
     def test_action_must_be_read_and_stateless(self):
         s = self.confluence()
-        s["pages"]["read"]["action"] = "Page.Update"
+        s["pages"]["reader"]["action"] = "Page.Update"
         self.assertEqual(_errors(s), {
-            ("knowledge.action_not_read", "knowledgeSources.pages.read.action"),
-            ("knowledge.action_not_stateless", "knowledgeSources.pages.read.action"),
+            ("knowledge.action_not_read", "knowledgeSources.pages.reader.action"),
+            ("knowledge.action_not_stateless", "knowledgeSources.pages.reader.action"),
         })
-        s["pages"]["read"]["action"] = "Page.Peek"
-        self.assertEqual(_errors(s), {("knowledge.action_not_read", "knowledgeSources.pages.read.action")})
+        s["pages"]["reader"]["action"] = "Page.Peek"
+        self.assertEqual(_errors(s), {("knowledge.action_not_read", "knowledgeSources.pages.reader.action")})
 
     def test_container_kinds_must_be_declared(self):
         s = self.drive()
@@ -178,52 +178,52 @@ class KnowledgeSourcesTest(unittest.TestCase):
 
     def test_text_readers_need_content_or_parts(self):
         s = self.confluence()
-        del s["pages"]["read"]["content"]
-        self.assertEqual(_errors(s), {("knowledge.reader_content", "knowledgeSources.pages.read.content")})
-        s["pages"]["read"]["parts"] = {"type": "ResponseField", "path": "results"}
-        s["pages"]["read"]["partText"] = "text"
+        del s["pages"]["reader"]["content"]
+        self.assertEqual(_errors(s), {("knowledge.reader_content", "knowledgeSources.pages.reader.content")})
+        s["pages"]["reader"]["parts"] = {"type": "ResponseField", "path": "results"}
+        s["pages"]["reader"]["partText"] = "text"
         self.assertEqual(_errors(s), set())
 
     def test_parts_and_part_text_go_together(self):
         s = self.confluence()
-        r = s["pages"]["read"]
+        r = s["pages"]["reader"]
         del r["content"]
         r["parts"] = {"type": "ResponseField", "path": "results"}
-        self.assertEqual(_errors(s), {("knowledge.reader_parts", "knowledgeSources.pages.read.partText")})
+        self.assertEqual(_errors(s), {("knowledge.reader_parts", "knowledgeSources.pages.reader.partText")})
 
     def test_children_need_parts(self):
         s = self.confluence()
-        s["pages"]["read"]["children"] = {"when": "has_children", "id": "id", "maxDepth": 8}
-        self.assertEqual(_errors(s), {("knowledge.reader_children", "knowledgeSources.pages.read.children")})
+        s["pages"]["reader"]["children"] = {"hasChildren": "has_children", "id": "id", "maxDepth": 8}
+        self.assertEqual(_errors(s), {("knowledge.reader_children", "knowledgeSources.pages.reader.children")})
 
     def test_file_reader_must_not_set_content(self):
         s = self.drive()
-        s["files"]["read"]["byType"]["application/vnd.google-apps.document"]["content"] = "body"
+        s["files"]["reader"]["byType"]["application/vnd.google-apps.document"]["content"] = "body"
         self.assertEqual(_errors(s), {(
             "knowledge.file_content",
-            "knowledgeSources.files.read.byType.application/vnd.google-apps.document.content",
+            "knowledgeSources.files.reader.byType.application/vnd.google-apps.document.content",
         )})
 
     def test_by_type_readers_recurse(self):
         s = self.drive()
-        inner = s["files"]["read"]["byType"]["application/vnd.google-apps.document"]
+        inner = s["files"]["reader"]["byType"]["application/vnd.google-apps.document"]
         inner["byType"] = {"nested": {"action": "File.Export", "id": "parameters.fileId", "format": "markdown"}}
         self.assertEqual(_errors(s), {(
             "knowledge.reader_content",
-            "knowledgeSources.files.read.byType.application/vnd.google-apps.document.byType.nested.content",
+            "knowledgeSources.files.reader.byType.application/vnd.google-apps.document.byType.nested.content",
         )})
 
     def test_by_type_needs_full_type(self):
         s = self.drive()
         del s["files"]["full"]["type"]
-        self.assertEqual(_errors(s), {("knowledge.reader_by_type", "knowledgeSources.files.read.byType")})
+        self.assertEqual(_errors(s), {("knowledge.reader_by_type", "knowledgeSources.files.reader.byType")})
 
     def test_unknown_format(self):
         s = self.confluence()
-        s["pages"]["read"]["format"] = "pdf"
-        self.assertEqual(_errors(s), {("knowledge.constraint", "knowledgeSources.pages.read.format")})
-        s["pages"]["read"]["format"] = {}
-        self.assertEqual(_errors(s), {("knowledge.constraint", "knowledgeSources.pages.read.format")})
+        s["pages"]["reader"]["format"] = "pdf"
+        self.assertEqual(_errors(s), {("knowledge.constraint", "knowledgeSources.pages.reader.format")})
+        s["pages"]["reader"]["format"] = {}
+        self.assertEqual(_errors(s), {("knowledge.constraint", "knowledgeSources.pages.reader.format")})
 
     def test_events_must_not_be_empty(self):
         s = self.drive()
@@ -256,15 +256,15 @@ class KnowledgeSourcesTest(unittest.TestCase):
         self.assertEqual(_errors({"p": "x"}), {("knowledge.shape", "knowledgeSources.p")})
         self.assertEqual(
             _errors({"p": {"doc": "d"}}),
-            {("knowledge.required", "knowledgeSources.p.full"), ("knowledge.required", "knowledgeSources.p.read")},
+            {("knowledge.required", "knowledgeSources.p.full"), ("knowledge.required", "knowledgeSources.p.reader")},
         )
         s = self.drive()
         s["files"]["incremental"] = "x"
-        s["files"]["read"]["byType"] = {"t": "x"}
+        s["files"]["reader"]["byType"] = {"t": "x"}
         s["files"]["containers"]["drive"] = 3
         self.assertEqual(_errors(s), {
             ("knowledge.shape", "knowledgeSources.files.incremental"),
-            ("knowledge.shape", "knowledgeSources.files.read.byType.t"),
+            ("knowledge.shape", "knowledgeSources.files.reader.byType.t"),
             ("knowledge.shape", "knowledgeSources.files.containers.drive"),
         })
 
@@ -272,14 +272,14 @@ class KnowledgeSourcesTest(unittest.TestCase):
         s = self.confluence()
         del s["pages"]["full"]["items"]
         del s["pages"]["full"]["id"]
-        s["pages"]["read"]["children"] = {"when": "has_children", "id": "id", "maxDepth": 11}
+        s["pages"]["reader"]["children"] = {"hasChildren": "has_children", "id": "id", "maxDepth": 11}
         s["pages"]["full"]["containerOf"][0]["kinds"] = []
         s["pages"]["full"]["skipWhen"] = {"a..b": ["x"]}
         s["pages"]["full"]["typo"] = "x"
         self.assertEqual(_errors(s), {
             ("knowledge.required", "knowledgeSources.pages.full.items"),
             ("knowledge.required", "knowledgeSources.pages.full.id"),
-            ("knowledge.constraint", "knowledgeSources.pages.read.children.maxDepth"),
+            ("knowledge.constraint", "knowledgeSources.pages.reader.children.maxDepth"),
             ("knowledge.constraint", "knowledgeSources.pages.full.containerOf[0].kinds"),
             ("knowledge.path", "knowledgeSources.pages.full.skipWhen.a..b"),
             ("knowledge.unknown_field", "knowledgeSources.pages.full.typo"),
@@ -288,11 +288,11 @@ class KnowledgeSourcesTest(unittest.TestCase):
     def test_null_only_for_nullable_fields(self):
         s = self.confluence()
         s["pages"]["complete"] = None
-        s["pages"]["read"]["byType"] = None
+        s["pages"]["reader"]["byType"] = None
         s["pages"]["full"]["title"] = None  # nullable
         self.assertEqual(_errors(s), {
             ("knowledge.shape", "knowledgeSources.pages.complete"),
-            ("knowledge.shape", "knowledgeSources.pages.read.byType"),
+            ("knowledge.shape", "knowledgeSources.pages.reader.byType"),
         })
 
     def test_paths_and_action_names(self):
@@ -300,12 +300,12 @@ class KnowledgeSourcesTest(unittest.TestCase):
         f = s["files"]
         f["full"]["modified"] = "version..at"
         f["incremental"]["events"]["file"]["id"] = ""
-        f["read"]["action"] = "FileDownload"
+        f["reader"]["action"] = "FileDownload"
         f["incremental"]["lookup"]["item"] = ""  # whole answer is allowed here
         self.assertEqual(_errors(s), {
             ("knowledge.path", "knowledgeSources.files.full.modified"),
             ("knowledge.path", "knowledgeSources.files.incremental.events.file.id"),
-            ("knowledge.action_name", "knowledgeSources.files.read.action"),
+            ("knowledge.action_name", "knowledgeSources.files.reader.action"),
         })
 
     def test_arguments_must_be_inputs_of_the_action(self):
@@ -316,12 +316,12 @@ class KnowledgeSourcesTest(unittest.TestCase):
         f["incremental"]["pages"]["sendAs"] = "parameters.missing"
         f["incremental"]["baselineArguments"]["parameters.gone"] = "x"
         f["incremental"]["lookup"]["id"] = "parameters.absent"
-        f["read"]["byType"]["application/vnd.google-apps.document"]["id"] = "requestBody.id"
+        f["reader"]["byType"]["application/vnd.google-apps.document"]["id"] = "requestBody.id"
         base = "knowledgeSources.files."
         self.assertEqual(_errors(s), {("knowledge.argument_unknown", base + p) for p in (
             "full.arguments.parameters.nope", "full.scopes.drive.argument", "incremental.pages.sendAs",
             "incremental.baselineArguments.parameters.gone", "incremental.lookup.id",
-            "read.byType.application/vnd.google-apps.document.id",
+            "reader.byType.application/vnd.google-apps.document.id",
         )})
 
     def test_action_needs_an_openapi_mapping(self):
@@ -336,7 +336,7 @@ class KnowledgeSourcesTest(unittest.TestCase):
     def test_body_and_header_arguments(self):
         s = self.confluence()
         s["pages"]["full"]["pages"]["sendAs"] = "requestBody.start_cursor"
-        s["pages"]["read"]["arguments"]["parameters.x-trace"] = "1"
+        s["pages"]["reader"]["arguments"]["parameters.x-trace"] = "1"
         self.assertEqual(_errors(s), set())
         s["pages"]["full"]["pages"]["sendAs"] = "requestBody"
         self.assertEqual(_errors(s), set())

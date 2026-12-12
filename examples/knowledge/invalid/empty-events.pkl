@@ -1,5 +1,5 @@
 import "../../../src/knowledge.pkl" as k
 import "../../../src/resources.pkl" as r
-x: k.Sources = new { ["p"] { doc = "d"; full { action = "Page.List"; items = r.responseField("results"); id = "id" }; `read` { action = "Page.Get"; id = "parameters.id"; format = "html"; content = "body" }
+x: k.Sources = new { ["p"] { doc = "d"; full { action = "Page.List"; items = r.responseField("results"); id = "id" }; reader { action = "Page.Get"; id = "parameters.id"; format = "html"; content = "body" }
   incremental { action = "Change.List"; baseline = "Change.Start"; baselineField = "token"; items = r.responseField("changes")
                 pages { readFrom = "next"; sendAs = "parameters.page" }; checkpoint { readFrom = "new"; sendAs = "parameters.page" } } } }

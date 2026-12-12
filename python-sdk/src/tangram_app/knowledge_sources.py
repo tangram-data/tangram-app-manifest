@@ -77,7 +77,7 @@ class _Source:
             self.refs(listing.get("parentOf"), f"containers.{kind}.parentOf")
         if self.source.get("incremental") is not None:
             self.changes(self.source["incremental"])
-        self.reader(self.source["read"], "read")
+        self.reader(self.source["reader"], "reader")
 
     # --- actions and their inputs ----------------------------------------
 

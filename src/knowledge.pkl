@@ -15,11 +15,10 @@ module ai.tangram.os.knowledge
 //     ["pages"] {
 //       doc = "Confluence pages"
 //       full { action = "Page.List"; items = r.responseField("results"); id = "id" }
-//       `read` { action = "Page.Get"; id = "parameters.id"; format = "html"; content = "body.storage.value" }
+//       reader { action = "Page.Get"; id = "parameters.id"; format = "html"; content = "body.storage.value" }
 //     }
 //   }
 //
-// `read` and `when` are Pkl keywords, so they are written in backticks.
 // Paths in items are dotted (`version.createdAt`, `parents[0]`). Request
 // arguments are named as the action's inputs (`parameters.cursor`).
 // See spec/knowledge.md.
@@ -47,7 +46,7 @@ class Source {
   /// Changes since a stored checkpoint.
   incremental: Changes?
   /// One item's complete content.
-  `read`: Reader
+  reader: Reader
   /// Container listings, by container kind (e.g. `space`, `drive`, `folder`).
   containers: Mapping<String(!isEmpty), ContainerList> = new {}
   /// False: a finished `full` scan does not prove absence (no delete-by-absence).
@@ -63,7 +62,7 @@ class Scan {
   title: Path?
   url: Path?
   modified: Path?
-  /// Picks a reader in `read.byType`.
+  /// Picks a reader in `reader.byType`.
   type: Path?
   /// Which containers the item is in (routing).
   containerOf: Listing<Ref> = new {}
@@ -188,7 +187,7 @@ class Reader {
 
 class Children {
   /// Part path that says it has children.
-  `when`: Path
+  hasChildren: Path
   /// The part's id, read again with this reader.
   id: Path
   maxDepth: Int(isBetween(1, 10)) = 8
