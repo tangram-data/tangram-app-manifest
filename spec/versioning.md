@@ -23,6 +23,25 @@ Additive changes — new optional fields, new discriminated-union variants, new 
 
 A contract fixture (a manifest exercising the full vocabulary, rendered to JSON and snapshot-diffed) guards these rules in the schema repository; intentional drift is regenerated and reviewed in the release commit.
 
+## Platform compatibility
+
+An app version can need platform features an older Tangram OS lacks. Two inputs decide the oldest Tangram OS it runs on:
+
+- **Declared:** `minimumTangramOSVersion` in `app.pkl` (optional, `MAJOR.MINOR.PATCH`). Type it with `manifest.TangramOSVersion` to have Pkl check the format.
+- **Derived:** the `tangram-app-manifest` version pinned in `PklProject.deps.json`. Each schema minor maps to the first Tangram OS release that understands it:
+
+| Schema | First Tangram OS |
+|---|---|
+| `1.0.x` | `1.0.0` |
+| `1.1.x` | `1.1.0` |
+
+The **effective minimum** is the higher of the two. Versions compare by semantic versioning (a pre-release sorts before its release; build metadata is ignored).
+
+- A platform MUST refuse to install or upgrade to an app version whose effective minimum is newer than itself, naming both versions.
+- A platform MUST treat a pinned schema minor it doesn't know as too new.
+- A platform MUST NOT refuse to *register* such a version: a catalog holds versions for many platform releases. It SHOULD mark versions the running platform can't install.
+- Tooling SHOULD warn when the declared minimum is older than the derived one.
+
 ## Forward declarations
 
 The schema deliberately admits some values the current runtime rejects (e.g. `PrivateKeyJwt` token auth, `NamedTenant` connection scope, the `UserInfo`/`RequiredAtInstall` tenant sources, the reserved `scopePrivilegePropagation` field). This lets authors declare intent ahead of runtime support. A conforming platform MUST reject such declarations **at install or first use with a clear "not yet supported" error**, never by failing silently or misbehaving later. This spec marks each such value where it is defined.

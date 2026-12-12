@@ -6,6 +6,10 @@ MANIFEST_SPEC_VERSION = "v1"
 
 TANGRAM_OS_GROUP_NAME = "ai.tangram-os"
 
+// A Tangram OS release version (MAJOR.MINOR.PATCH, optional pre-release). Since 1.1.0. In app.pkl:
+//   minimumTangramOSVersion: manifest.TangramOSVersion = "1.1.0"
+typealias TangramOSVersion = String(matches(Regex(#"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?"#)))
+
 class AppName {
   group: String
   name: String

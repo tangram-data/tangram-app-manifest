@@ -104,6 +104,7 @@ class Application:
     provider_website: str | None = None
     website: str | None = None
     supported_cloud_providers: tuple[CloudProvider, ...] | None = None
+    minimum_tangram_os_version: str | None = None
 
     @property
     def id(self) -> str:
@@ -158,6 +159,9 @@ class Application:
             ),
             website=_string(obj.get("website"), f"{path}.website", optional=True),
             supported_cloud_providers=clouds,
+            minimum_tangram_os_version=_string(
+                obj.get("minimumTangramOSVersion"), f"{path}.minimumTangramOSVersion", optional=True
+            ),
         )
 
 

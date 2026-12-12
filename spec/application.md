@@ -36,6 +36,7 @@ readme      = read("README.md").text
 | `providerWebsite` | `String` | MAY | The upstream provider's site (Connectors). |
 | `website` | `String` | MAY | The application's own site. |
 | `supportedCloudProviders` | `List<CloudProvider>` | MAY | Restricts installation to the listed providers (`Local`, `AWS`, `Azure`, `GCP`, `Scaleway`, `Ovh`). Omitted means all. |
+| `minimumTangramOSVersion` | `String` | MAY | The oldest Tangram OS release this app version runs on (`MAJOR.MINOR.PATCH`, e.g. `"1.1.0"`). Since `tangram-app-manifest@1.1.0`. The platform also derives a floor from the schema version the package pins; see [Platform compatibility](versioning.md#platform-compatibility). |
 
 The pair `group/name` is the application's canonical reference everywhere else in the platform: agent tool bindings (`com.acme/salesforce`), UI component catalog names (`{group}/{app}/{component}`), resource-type identities, and OAuth callback paths.
 

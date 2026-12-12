@@ -11,6 +11,7 @@ from typing import Any, Mapping, Protocol, Sequence
 from urllib.parse import urlparse
 
 from .connector_templates import oauth_ref_problems, upstream_problems
+from . import os_compat
 from .operation_hints import validate_operation_hints
 from .errors import ManifestValidationError, TangramAppError
 from .manifest import (
@@ -153,6 +154,7 @@ def validate_manifest(
         )
         return ValidationResult(None, tuple(findings.items))
     _validate_dependency_lock(lock, findings)
+    schema = os_compat.pinned_schema(lock)
     findings.ok("layout.valid", "manifests/", "required package layout is present")
 
     try:
@@ -167,6 +169,7 @@ def validate_manifest(
         f"loaded {package.application.id}@{package.application.version}",
     )
     _validate_application(package, findings)
+    os_compat.validate(package.application, schema, findings)
     _validate_configuration(package, findings)
     _validate_resource_types(package, findings)
     operations = _validate_api(package, manifests, findings)
