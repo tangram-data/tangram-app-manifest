@@ -105,6 +105,8 @@ class Application:
     website: str | None = None
     supported_cloud_providers: tuple[CloudProvider, ...] | None = None
     minimum_tangram_os_version: str | None = None
+    # knowledgeSources (manifest 1.2.0) as declared; checked by knowledge_sources.py
+    knowledge_sources: Mapping[str, Any] | None = field(default=None, compare=False, hash=False)
 
     @property
     def id(self) -> str:
@@ -162,6 +164,7 @@ class Application:
             minimum_tangram_os_version=_string(
                 obj.get("minimumTangramOSVersion"), f"{path}.minimumTangramOSVersion", optional=True
             ),
+            knowledge_sources=None if obj.get("knowledgeSources") is None else _freeze(obj["knowledgeSources"]),
         )
 
 

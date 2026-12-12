@@ -37,6 +37,7 @@ readme      = read("README.md").text
 | `website` | `String` | MAY | The application's own site. |
 | `supportedCloudProviders` | `List<CloudProvider>` | MAY | Restricts installation to the listed providers (`Local`, `AWS`, `Azure`, `GCP`, `Scaleway`, `Ovh`). Omitted means all. |
 | `minimumTangramOSVersion` | `String` | MAY | The oldest Tangram OS release this app version runs on (`MAJOR.MINOR.PATCH`, e.g. `"1.1.0"`). Since `tangram-app-manifest@1.1.0`. The platform also derives a floor from the schema version the package pins; see [Platform compatibility](versioning.md#platform-compatibility). |
+| `knowledgeSources` | `Mapping<String, knowledge.Source>` | MAY | Collections the app offers for syncing into Knowledge Spaces, by source name. Any app type. Since `tangram-app-manifest@1.2.0` (needs Tangram OS 1.2.0); see [Knowledge sources](knowledge.md). Type it as `knowledge.Sources`. |
 
 The pair `group/name` is the application's canonical reference everywhere else in the platform: agent tool bindings (`com.acme/salesforce`), UI component catalog names (`{group}/{app}/{component}`), resource-type identities, and OAuth callback paths.
 

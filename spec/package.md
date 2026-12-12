@@ -10,7 +10,7 @@ A manifest package is a directory tree rooted at `manifests/`. It is typically d
 manifests/
 ├── PklProject                 # Pkl project file pinning the schema package
 ├── PklProject.deps.json       # Resolved dependency checksums
-├── app.pkl                    # REQUIRED — application identity & metadata
+├── app.pkl                    # REQUIRED — application identity & metadata (+ optional knowledgeSources)
 ├── README.md                  # Long-form description (referenced from app.pkl)
 ├── settings.pkl               # OPTIONAL — install-time settings declaration
 ├── secrets.pkl                # OPTIONAL — install-time secrets declaration
@@ -47,7 +47,7 @@ Only `app.pkl` is universally REQUIRED. Every other file is required conditional
 ```pkl
 dependencies {
   ["tangram-app-manifest"] {
-    uri = "package://pkg.pkl-lang.org/github.com/tangram-data/tangram-app-manifest/tangram-app-manifest@1.1.0"
+    uri = "package://pkg.pkl-lang.org/github.com/tangram-data/tangram-app-manifest/tangram-app-manifest@1.2.0"
   }
 }
 ```

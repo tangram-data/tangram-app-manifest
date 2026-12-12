@@ -1,0 +1,16 @@
+/// A backend app whose reader walks nested parts (Notion-style blocks).
+module ai.tangram.os.examples.knowledge.notion_like
+
+import "../../src/knowledge.pkl" as k
+import "../../src/resources.pkl" as r
+
+knowledgeSources: k.Sources = new { ["pages"] {
+  doc = "Pages"
+  complete = false
+  full { action = "Page.List"; items = r.responseField("results"); id = "id"
+         pages { readFrom = "next_cursor"; sendAs = "requestBody.start_cursor" } }
+  `read` { action = "Block.List"; id = "parameters.block_id"; format = "markdown"
+         parts = r.responseField("results"); partText = "{type}.rich_text"
+         pages { readFrom = "next_cursor"; sendAs = "parameters.start_cursor" }
+         children { `when` = "has_children"; id = "id"; maxDepth = 5 } }
+} }

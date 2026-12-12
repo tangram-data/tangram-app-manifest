@@ -1,0 +1,3 @@
+import "../../../src/knowledge.pkl" as k
+import "../../../src/resources.pkl" as r
+x: k.Sources = new { [""] { doc = "d"; full { action = "Page.List"; items = r.responseField("results"); id = "id" }; `read` { action = "Page.Get"; id = "parameters.id"; format = "html"; content = "body" } } }

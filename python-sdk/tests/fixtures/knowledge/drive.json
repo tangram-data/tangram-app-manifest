@@ -1,0 +1,263 @@
+{
+  "files": {
+    "doc": "Drive files",
+    "full": {
+      "action": "File.Search",
+      "arguments": {
+        "parameters.includeItemsFromAllDrives": "true",
+        "parameters.supportsAllDrives": "true",
+        "parameters.corpora": "allDrives",
+        "parameters.fields": "nextPageToken,incompleteSearch,files(id,name,mimeType,parents,driveId,modifiedTime,webViewLink,trashed)",
+        "parameters.q": "mimeType != 'application/vnd.google-apps.folder' and trashed = false"
+      },
+      "items": {
+        "type": "ResponseField",
+        "path": "files"
+      },
+      "id": "id",
+      "title": "name",
+      "url": "webViewLink",
+      "modified": "modifiedTime",
+      "type": "mimeType",
+      "containerOf": [
+        {
+          "path": "parents[0]",
+          "kinds": [
+            "folder",
+            "drive",
+            "my-drive"
+          ]
+        }
+      ],
+      "scopes": {
+        "drive": {
+          "argument": "parameters.driveId",
+          "arguments": {
+            "parameters.corpora": "drive"
+          },
+          "coverage": "subtree"
+        },
+        "my-drive": {
+          "arguments": {
+            "parameters.corpora": "user"
+          },
+          "coverage": "subtree"
+        },
+        "folder": {
+          "arguments": {
+            "parameters.q": "'{id}' in parents and mimeType != 'application/vnd.google-apps.folder' and trashed = false"
+          },
+          "coverage": "direct"
+        }
+      },
+      "skipWhen": {
+        "trashed": [
+          "true"
+        ],
+        "mimeType": [
+          "application/vnd.google-apps.shortcut",
+          "application/vnd.google-apps.presentation",
+          "application/vnd.google-apps.form",
+          "application/vnd.google-apps.drawing",
+          "application/vnd.google-apps.site",
+          "application/vnd.google-apps.map"
+        ]
+      },
+      "incompleteWhen": "incompleteSearch",
+      "pages": {
+        "readFrom": "nextPageToken",
+        "sendAs": "parameters.pageToken"
+      }
+    },
+    "incremental": {
+      "action": "Change.List",
+      "arguments": {
+        "parameters.includeItemsFromAllDrives": "true",
+        "parameters.supportsAllDrives": "true",
+        "parameters.includeRemoved": "true",
+        "parameters.includeCorpusRemovals": "true",
+        "parameters.fields": "nextPageToken,newStartPageToken,changes(changeType,removed,fileId,file(id,name,mimeType,parents,driveId,modifiedTime,webViewLink,trashed),driveId,drive(id,name))"
+      },
+      "baseline": "Change.StartPageToken",
+      "baselineArguments": {
+        "parameters.supportsAllDrives": "true"
+      },
+      "baselineField": "startPageToken",
+      "items": {
+        "type": "ResponseField",
+        "path": "changes"
+      },
+      "eventType": "changeType",
+      "events": {
+        "file": {
+          "id": "fileId",
+          "deleted": "removed",
+          "item": "file",
+          "containerWhen": {
+            "folder": {
+              "mimeType": "application/vnd.google-apps.folder"
+            }
+          }
+        },
+        "drive": {
+          "id": "driveId",
+          "deleted": "removed",
+          "item": "drive",
+          "container": "drive",
+          "containerWhen": {}
+        }
+      },
+      "lookup": {
+        "action": "File.Get",
+        "id": "parameters.fileId",
+        "arguments": {
+          "parameters.supportsAllDrives": "true",
+          "parameters.fields": "id,name,mimeType,parents,driveId,modifiedTime,webViewLink,trashed"
+        },
+        "item": ""
+      },
+      "containerLookup": {
+        "drive": {
+          "action": "Drive.Get",
+          "id": "parameters.driveId",
+          "arguments": {},
+          "item": ""
+        },
+        "folder": {
+          "action": "File.Get",
+          "id": "parameters.fileId",
+          "arguments": {
+            "parameters.supportsAllDrives": "true",
+            "parameters.fields": "id,name,mimeType,parents,driveId,modifiedTime,webViewLink,trashed"
+          },
+          "item": ""
+        }
+      },
+      "perContainer": "drive",
+      "perContainerArgument": "parameters.driveId",
+      "pages": {
+        "readFrom": "nextPageToken",
+        "sendAs": "parameters.pageToken"
+      },
+      "checkpoint": {
+        "readFrom": "newStartPageToken",
+        "sendAs": "parameters.pageToken"
+      },
+      "expired": 410
+    },
+    "read": {
+      "action": "File.Download",
+      "id": "parameters.fileId",
+      "arguments": {
+        "parameters.supportsAllDrives": "true",
+        "parameters.alt": "media"
+      },
+      "format": "file",
+      "byType": {
+        "application/vnd.google-apps.document": {
+          "action": "File.Export",
+          "id": "parameters.fileId",
+          "arguments": {
+            "parameters.mimeType": "text/markdown"
+          },
+          "format": "file",
+          "byType": {}
+        },
+        "application/vnd.google-apps.spreadsheet": {
+          "action": "File.Export",
+          "id": "parameters.fileId",
+          "arguments": {
+            "parameters.mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          },
+          "format": "file",
+          "byType": {}
+        }
+      }
+    },
+    "containers": {
+      "my-drive": {
+        "action": "File.Get",
+        "arguments": {
+          "parameters.fileId": "root"
+        },
+        "items": {
+          "type": "ResponseField",
+          "path": ""
+        },
+        "id": "id",
+        "title": "name",
+        "parentOf": [],
+        "scopes": {}
+      },
+      "drive": {
+        "action": "Drive.List",
+        "arguments": {},
+        "items": {
+          "type": "ResponseField",
+          "path": "drives"
+        },
+        "id": "id",
+        "title": "name",
+        "parentOf": [],
+        "scopes": {},
+        "pages": {
+          "readFrom": "nextPageToken",
+          "sendAs": "parameters.pageToken"
+        }
+      },
+      "folder": {
+        "action": "File.Search",
+        "arguments": {
+          "parameters.includeItemsFromAllDrives": "true",
+          "parameters.supportsAllDrives": "true",
+          "parameters.corpora": "allDrives",
+          "parameters.fields": "nextPageToken,incompleteSearch,files(id,name,mimeType,parents,driveId,modifiedTime,webViewLink,trashed)",
+          "parameters.q": "mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+        },
+        "items": {
+          "type": "ResponseField",
+          "path": "files"
+        },
+        "id": "id",
+        "title": "name",
+        "parentOf": [
+          {
+            "path": "parents[0]",
+            "kinds": [
+              "folder",
+              "drive",
+              "my-drive"
+            ]
+          }
+        ],
+        "incompleteWhen": "incompleteSearch",
+        "scopes": {
+          "drive": {
+            "argument": "parameters.driveId",
+            "arguments": {
+              "parameters.corpora": "drive"
+            },
+            "coverage": "subtree"
+          },
+          "my-drive": {
+            "arguments": {
+              "parameters.corpora": "user"
+            },
+            "coverage": "subtree"
+          },
+          "folder": {
+            "arguments": {
+              "parameters.q": "'{id}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+            },
+            "coverage": "direct"
+          }
+        },
+        "pages": {
+          "readFrom": "nextPageToken",
+          "sendAs": "parameters.pageToken"
+        }
+      }
+    },
+    "complete": true
+  }
+}

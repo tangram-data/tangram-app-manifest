@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 from .connector_templates import oauth_ref_problems, upstream_problems
 from . import os_compat
 from .operation_hints import validate_operation_hints
+from .knowledge_sources import validate_knowledge_sources
 from .errors import ManifestValidationError, TangramAppError
 from .manifest import (
     ApplicationType,
@@ -175,6 +176,7 @@ def validate_manifest(
     operations = _validate_api(package, manifests, findings)
     _validate_action_mappings(package, operations, findings)
     validate_operation_hints(package, operations, findings)
+    validate_knowledge_sources(package, operations, findings)
     _validate_type_specific(package, manifests, findings)
     _validate_ui(package, manifests, findings)
     return ValidationResult(package, tuple(findings.items))

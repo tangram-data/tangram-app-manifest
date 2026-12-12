@@ -36,6 +36,10 @@ pkl {
     register('testOperations') {
       sourceModules = [file('examples/operations/tests.pkl')]
     }
+    // The knowledge source examples render and every examples/knowledge/invalid/*.pkl is rejected.
+    register('testKnowledge') {
+      sourceModules = [file('examples/knowledge/tests.pkl')]
+    }
   }
   evaluators {
     // Renders the `components` property in the example `ui/spec.pkl` the same way the platform loader
@@ -67,6 +71,12 @@ pkl {
       sourceModules = [file('examples/operations/valid.pkl')]
       outputFormat = 'json'
       outputFile = file('build/examples/operations.json')
+    }
+    // Renders the Drive knowledge source as the platform reads it from app.pkl.
+    register('evalKnowledgeExample') {
+      sourceModules = [file('examples/knowledge/drive.pkl')]
+      outputFormat = 'json'
+      outputFile = file('build/examples/knowledge-drive.json')
     }
     register('evalContractFixture') {
       sourceModules = [file('examples/contract-fixture/fixture.pkl')]

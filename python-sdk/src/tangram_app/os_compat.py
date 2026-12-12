@@ -8,7 +8,7 @@ from typing import Any, Mapping
 
 # schema "major.minor" -> first Tangram OS release that understands it; keep in step with core's
 # TangramOSRelease.ManifestSchemas.
-MANIFEST_SCHEMAS: dict[str, str] = {"1.0": "1.0.0", "1.1": "1.1.0"}
+MANIFEST_SCHEMAS: dict[str, str] = {"1.0": "1.0.0", "1.1": "1.1.0", "1.2": "1.2.0"}
 
 # ASCII digits only (Python's \d is Unicode-aware); same grammar as core and manifest.TangramOSVersion.
 _NUM = r"(?:0|[1-9][0-9]*)"

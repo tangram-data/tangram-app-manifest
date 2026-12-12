@@ -1,0 +1,82 @@
+/// Google Drive (connector): My Drive, shared drives and folders are containers;
+/// Docs exported, other files downloaded. As in app.pkl.
+module ai.tangram.os.examples.knowledge.drive
+
+import "../../src/knowledge.pkl" as k
+import "../../src/resources.pkl" as r
+
+local drives = new Mapping<String, String> {          // every Drive call: include shared drives
+  ["parameters.includeItemsFromAllDrives"] = "true"; ["parameters.supportsAllDrives"] = "true"
+}
+local fileFields = "id,name,mimeType,parents,driveId,modifiedTime,webViewLink,trashed"
+local parent = new k.Ref { path = "parents[0]"; kinds { "folder"; "drive"; "my-drive" } }
+
+knowledgeSources: k.Sources = new { ["files"] {
+  doc = "Drive files"
+  containers {
+    ["my-drive"] { action = "File.Get"; arguments { ["parameters.fileId"] = "root" }   // the account's My Drive root
+                   items = r.responseField(""); id = "id"; title = "name" }
+    ["drive"]    { action = "Drive.List"; items = r.responseField("drives"); id = "id"; title = "name"
+                   pages { readFrom = "nextPageToken"; sendAs = "parameters.pageToken" } }
+    ["folder"]   { action = "File.Search"
+                   arguments { ...drives; ["parameters.corpora"] = "allDrives"
+                               ["parameters.fields"] = "nextPageToken,incompleteSearch,files(\(fileFields))"
+                               ["parameters.q"] = "mimeType = 'application/vnd.google-apps.folder' and trashed = false" }
+                   items = r.responseField("files"); id = "id"; title = "name"
+                   parentOf { parent }; incompleteWhen = "incompleteSearch"
+                   scopes { ["drive"]    { argument = "parameters.driveId"; arguments { ["parameters.corpora"] = "drive" }; coverage = "subtree" }
+                            ["my-drive"] { arguments { ["parameters.corpora"] = "user" }; coverage = "subtree" }
+                            ["folder"]   { arguments { ["parameters.q"] = "'{id}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false" }
+                                           coverage = "direct" } }
+                   pages { readFrom = "nextPageToken"; sendAs = "parameters.pageToken" } }
+  }
+  full { action = "File.Search"
+         arguments { ...drives; ["parameters.corpora"] = "allDrives"
+                     ["parameters.fields"] = "nextPageToken,incompleteSearch,files(\(fileFields))"
+                     ["parameters.q"] = "mimeType != 'application/vnd.google-apps.folder' and trashed = false" }
+         items = r.responseField("files"); id = "id"; title = "name"; url = "webViewLink"
+         modified = "modifiedTime"; type = "mimeType"
+         containerOf { parent }
+         skipWhen { ["trashed"] { "true" }
+                    ["mimeType"] { "application/vnd.google-apps.shortcut"; "application/vnd.google-apps.presentation"
+                                   "application/vnd.google-apps.form"; "application/vnd.google-apps.drawing"
+                                   "application/vnd.google-apps.site"; "application/vnd.google-apps.map" } }
+         incompleteWhen = "incompleteSearch"
+         scopes {                                       // used when the allDrives listing is incomplete
+           ["drive"]    { argument = "parameters.driveId"; arguments { ["parameters.corpora"] = "drive" }; coverage = "subtree" }
+           ["my-drive"] { arguments { ["parameters.corpora"] = "user" }; coverage = "subtree" }
+           ["folder"]   { arguments { ["parameters.q"] = "'{id}' in parents and mimeType != 'application/vnd.google-apps.folder' and trashed = false" }
+                          coverage = "direct" }
+         }
+         pages { readFrom = "nextPageToken"; sendAs = "parameters.pageToken" } }
+  incremental { action = "Change.List"
+                lookup { action = "File.Get"; id = "parameters.fileId"
+                         arguments { ["parameters.supportsAllDrives"] = "true"; ["parameters.fields"] = fileFields } }
+                containerLookup {
+                  ["drive"]  { action = "Drive.Get"; id = "parameters.driveId" }
+                  ["folder"] { action = "File.Get"; id = "parameters.fileId"
+                               arguments { ["parameters.supportsAllDrives"] = "true"; ["parameters.fields"] = fileFields } }
+                }
+                arguments { ...drives; ["parameters.includeRemoved"] = "true"; ["parameters.includeCorpusRemovals"] = "true"
+                            ["parameters.fields"] = "nextPageToken,newStartPageToken,changes(changeType,removed,fileId,file(\(fileFields)),driveId,drive(id,name))" }
+                baseline = "Change.StartPageToken"; baselineArguments { ["parameters.supportsAllDrives"] = "true" }
+                baselineField = "startPageToken"
+                perContainer = "drive"; perContainerArgument = "parameters.driveId"   // shared-drive feeds
+                items = r.responseField("changes"); eventType = "changeType"
+                events {
+                  ["file"]  { id = "fileId";  deleted = "removed"; item = "file"
+                              containerWhen { ["folder"] { ["mimeType"] = "application/vnd.google-apps.folder" } } }
+                  ["drive"] { id = "driveId"; deleted = "removed"; item = "drive"; container = "drive" }
+                }
+                pages { readFrom = "nextPageToken"; sendAs = "parameters.pageToken" }
+                checkpoint { readFrom = "newStartPageToken"; sendAs = "parameters.pageToken" } }
+  `read` { action = "File.Download"; id = "parameters.fileId"; format = "file"
+         arguments { ["parameters.supportsAllDrives"] = "true"; ["parameters.alt"] = "media" }
+         byType {
+           ["application/vnd.google-apps.document"]    { action = "File.Export"; id = "parameters.fileId"; format = "file"
+                                                         arguments { ["parameters.mimeType"] = "text/markdown" } }
+           // xlsx, not csv: csv exports only the first sheet
+           ["application/vnd.google-apps.spreadsheet"] { action = "File.Export"; id = "parameters.fileId"; format = "file"
+                                                         arguments { ["parameters.mimeType"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" } }
+         } }
+} }

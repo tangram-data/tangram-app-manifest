@@ -1,0 +1,68 @@
+{
+  "pages": {
+    "doc": "Confluence pages",
+    "full": {
+      "action": "Page.List",
+      "arguments": {},
+      "items": {
+        "type": "ResponseField",
+        "path": "results"
+      },
+      "id": "id",
+      "title": "title",
+      "url": "_links.webui",
+      "modified": "version.createdAt",
+      "containerOf": [
+        {
+          "path": "spaceId",
+          "kinds": [
+            "space"
+          ]
+        }
+      ],
+      "scopes": {
+        "space": {
+          "argument": "parameters.space-id",
+          "arguments": {},
+          "coverage": "subtree"
+        }
+      },
+      "skipWhen": {},
+      "pages": {
+        "readFrom": "_links.next",
+        "sendAs": "parameters.cursor",
+        "urlParam": "cursor"
+      }
+    },
+    "read": {
+      "action": "Page.Get",
+      "id": "parameters.id",
+      "arguments": {
+        "parameters.body-format": "storage"
+      },
+      "format": "html",
+      "content": "body.storage.value",
+      "byType": {}
+    },
+    "containers": {
+      "space": {
+        "action": "Space.List",
+        "arguments": {},
+        "items": {
+          "type": "ResponseField",
+          "path": "results"
+        },
+        "id": "id",
+        "title": "name",
+        "parentOf": [],
+        "scopes": {},
+        "pages": {
+          "readFrom": "_links.next",
+          "sendAs": "parameters.cursor",
+          "urlParam": "cursor"
+        }
+      }
+    },
+    "complete": true
+  }
+}

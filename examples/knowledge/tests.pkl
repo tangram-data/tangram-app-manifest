@@ -1,0 +1,33 @@
+/// Conformance: the examples render, and every file in invalid/ is rejected.
+amends "pkl:test"
+
+import "pkl:test"
+import "confluence.pkl"
+import "drive.pkl"
+import "notion-like.pkl" as notion
+
+local invalid = import*("invalid/*.pkl")
+
+facts {
+  ["examples render"] {
+    confluence.output.text.contains("knowledgeSources {")
+    drive.output.text.contains("\"Change.StartPageToken\"")
+    notion.output.text.contains("maxDepth = 5")
+  }
+  ["defaults"] {
+    confluence.knowledgeSources["pages"].complete == true
+    confluence.knowledgeSources["pages"].`read`.byType.isEmpty
+    drive.knowledgeSources["files"].incremental.expired == 410
+    drive.knowledgeSources["files"].incremental.lookup.item == ""
+    drive.knowledgeSources["files"].full.items.type == "ResponseField"
+  }
+  ["shared locals are applied"] {
+    drive.knowledgeSources["files"].full.arguments["parameters.supportsAllDrives"] == "true"
+    drive.knowledgeSources["files"].full.containerOf[0].kinds.toList() == List("folder", "drive", "my-drive")
+  }
+  ["every invalid example is rejected"] {
+    for (_path, m in invalid) {
+      test.catchOrNull(() -> m.output.text) != null
+    }
+  }
+}

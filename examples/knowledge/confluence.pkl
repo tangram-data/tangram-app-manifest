@@ -1,0 +1,18 @@
+/// Confluence (connector): spaces are containers; pages listed per space. As in app.pkl.
+module ai.tangram.os.examples.knowledge.confluence
+
+import "../../src/knowledge.pkl" as k
+import "../../src/resources.pkl" as r
+
+knowledgeSources: k.Sources = new { ["pages"] {
+  doc = "Confluence pages"
+  containers { ["space"] { action = "Space.List"; items = r.responseField("results"); id = "id"; title = "name"
+                           pages { readFrom = "_links.next"; sendAs = "parameters.cursor"; urlParam = "cursor" } } }
+  full { action = "Page.List"; items = r.responseField("results"); id = "id"; title = "title"
+         url = "_links.webui"; modified = "version.createdAt"
+         containerOf { new k.Ref { path = "spaceId"; kinds { "space" } } }
+         scopes { ["space"] { argument = "parameters.space-id"; coverage = "subtree" } }
+         pages { readFrom = "_links.next"; sendAs = "parameters.cursor"; urlParam = "cursor" } }
+  `read` { action = "Page.Get"; id = "parameters.id"; arguments { ["parameters.body-format"] = "storage" }
+         format = "html"; content = "body.storage.value" }   // storage format is XHTML
+} }

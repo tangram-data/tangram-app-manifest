@@ -1,0 +1,195 @@
+module ai.tangram.os.knowledge
+
+// ---------------------------------------------------------------------------
+// Knowledge sources (since 1.2.0)
+//
+// Collections an app offers for copying into Knowledge Spaces: how to list
+// every item, how to read one item completely, and (optionally) which
+// containers items live in and what changed since the last run. Every action
+// named here is a `Resource.Action` the app already declares, and must be
+// Read + Stateless. Declared in app.pkl (any app type):
+//
+//   import "@tangram-app-manifest/knowledge.pkl"
+//   import "@tangram-app-manifest/resources.pkl" as r
+//   knowledgeSources: knowledge.Sources = new {
+//     ["pages"] {
+//       doc = "Confluence pages"
+//       full { action = "Page.List"; items = r.responseField("results"); id = "id" }
+//       `read` { action = "Page.Get"; id = "parameters.id"; format = "html"; content = "body.storage.value" }
+//     }
+//   }
+//
+// `read` and `when` are Pkl keywords, so they are written in backticks.
+// Paths in items are dotted (`version.createdAt`, `parents[0]`). Request
+// arguments are named as the action's inputs (`parameters.cursor`).
+// See spec/knowledge.md.
+// ---------------------------------------------------------------------------
+
+import "resources.pkl"
+
+/// `Resource.Action`, e.g. `Page.List`.
+typealias ActionName = String(matches(Regex(#"[^.\s]+\.[^.\s]+"#)))
+
+/// A dotted path or request argument name.
+typealias Path = String(!isEmpty)
+
+/// Fixed request inputs, by argument name.
+typealias Arguments = Mapping<Path, String>
+
+/// What app.pkl's `knowledgeSources` holds, by source name.
+typealias Sources = Mapping<String(!isEmpty), Source>
+
+class Source {
+  /// Shown to the admin.
+  doc: String(!isEmpty)
+  /// Lists every item, page by page.
+  full: Scan
+  /// Changes since a stored checkpoint.
+  incremental: Changes?
+  /// One item's complete content.
+  `read`: Reader
+  /// Container listings, by container kind (e.g. `space`, `drive`, `folder`).
+  containers: Mapping<String(!isEmpty), ContainerList> = new {}
+  /// False: a finished `full` scan does not prove absence (no delete-by-absence).
+  complete: Boolean = true
+}
+
+class Scan {
+  action: ActionName
+  arguments: Arguments = new {}
+  items: resources.ResponseField
+  /// Paths in one item.
+  id: Path
+  title: Path?
+  url: Path?
+  modified: Path?
+  /// Picks a reader in `read.byType`.
+  type: Path?
+  /// Which containers the item is in (routing).
+  containerOf: Listing<Ref> = new {}
+  /// Container kind → how to list just that container.
+  scopes: Mapping<String(!isEmpty), Scope> = new {}
+  /// Item path → values that make it ineligible (also applied to change events).
+  skipWhen: Mapping<Path, Listing<String>> = new {}
+  /// Response path that, when true, marks this listing incomplete.
+  incompleteWhen: Path?
+  /// Continuation within one run.
+  pages: Pages?
+}
+
+/// The id at `path` is looked up in the container graph among `kinds`.
+class Ref {
+  path: Path
+  kinds: Listing<String(!isEmpty)>(!isEmpty)
+}
+
+/// Listing one container: its id goes into `argument` (if any) and replaces
+/// `{id}` in `arguments` values.
+class Scope {
+  argument: Path?
+  arguments: Arguments = new {}
+  /// `direct`: only the container's own children; `subtree`: everything under it.
+  coverage: "direct"|"subtree"
+}
+
+class ContainerList {
+  action: ActionName
+  arguments: Arguments = new {}
+  /// `items` naming one object = a single container.
+  items: resources.ResponseField
+  id: Path
+  title: Path
+  url: Path?
+  /// Its parent container.
+  parentOf: Listing<Ref> = new {}
+  incompleteWhen: Path?
+  /// List containers inside one container.
+  scopes: Mapping<String(!isEmpty), Scope> = new {}
+  pages: Pages?
+}
+
+class Changes {
+  action: ActionName
+  arguments: Arguments = new {}
+  /// Action returning a starting checkpoint; taken before the first full scan.
+  baseline: ActionName
+  baselineArguments: Arguments = new {}
+  /// Path of the checkpoint in the baseline answer.
+  baselineField: Path
+  items: resources.ResponseField
+  /// Path telling event kinds apart; absent = one kind, keyed "default" in `events`.
+  eventType: Path?
+  events: Mapping<String(!isEmpty), Event>(!isEmpty)
+  /// Fetches one item's current metadata (tombstones, id-only events).
+  lookup: Lookup?
+  /// The same for container events, by container kind.
+  containerLookup: Mapping<String(!isEmpty), Lookup> = new {}
+  /// Also one feed per container of this kind …
+  perContainer: String(!isEmpty)?
+  /// … whose id goes into this argument, for both baseline and polling.
+  perContainerArgument: Path?
+  /// Continuation within one run.
+  pages: Pages
+  /// Durable cursor between runs.
+  checkpoint: Pages
+  /// HTTP status meaning "checkpoint no longer valid" → full rescan.
+  expired: Int(isBetween(400, 599)) = 410
+}
+
+class Lookup {
+  action: ActionName
+  /// Request argument receiving the id.
+  id: Path
+  arguments: Arguments = new {}
+  /// Path of the object in the answer ("" = the whole answer).
+  item: String = ""
+}
+
+class Event {
+  /// The changed thing's id.
+  id: Path
+  /// Tombstone flag; a tombstone may carry only the id.
+  deleted: Path?
+  /// The changed object inside the event, read with the `full` mappings …
+  item: Path?
+  /// … or, when set, a container of this kind (read with its ContainerList mappings).
+  container: String(!isEmpty)?
+  /// Container kind → item path/value making the item that container.
+  containerWhen: Mapping<String(!isEmpty), Mapping<Path, String>> = new {}
+}
+
+class Pages {
+  /// Response path of the next cursor.
+  readFrom: Path
+  /// Request argument receiving it.
+  sendAs: Path
+  /// `readFrom` is a URL: send this query parameter of it.
+  urlParam: Path?
+}
+
+class Reader {
+  action: ActionName
+  /// Request argument receiving the item id.
+  id: Path
+  arguments: Arguments = new {}
+  format: "text"|"markdown"|"html"|"file"
+  /// text/markdown/html: path of the text. `file` takes the raw body instead.
+  content: Path?
+  /// Content as a list of parts (blocks) …
+  parts: resources.ResponseField?
+  /// … each part's text path.
+  partText: Path?
+  pages: Pages?
+  /// Parts that have parts of their own (Notion blocks).
+  children: Children?
+  /// Item type → a different reader.
+  byType: Mapping<String(!isEmpty), Reader> = new {}
+}
+
+class Children {
+  /// Part path that says it has children.
+  `when`: Path
+  /// The part's id, read again with this reader.
+  id: Path
+  maxDepth: Int(isBetween(1, 10)) = 8
+}
