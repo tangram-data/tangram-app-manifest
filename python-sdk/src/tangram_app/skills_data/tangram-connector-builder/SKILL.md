@@ -179,8 +179,8 @@ action), `agentView` (trim vendor JSON for agents), `responseTransform =
 "mime-text-parts"` (decode MIME bodies, e.g. mail). Only
 `x-tangram-upstream` stays an OpenAPI extension.
 
-Optional `knowledgeSources: knowledge.Sources` in `app.pkl` (schema 1.2.0+,
-needs Tangram OS 1.2.0; see `spec/knowledge.md`) lets admins sync vendor
+Optional `knowledgeSources: knowledge.Sources` in `app.pkl` (schema 1.1.0+,
+needs Tangram OS 1.1.0; see `spec/knowledge.md`) lets admins sync vendor
 documents (pages, files) into Knowledge Spaces: list (`full`), read one item
 completely (`reader`), optional `containers` (spaces, drives, folders) and
 `incremental` change feeds. Every action named must be Read + Stateless.

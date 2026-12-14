@@ -1,4 +1,4 @@
-"""Registration checks for knowledge sources (manifest 1.2.0, spec/knowledge.md).
+"""Registration checks for knowledge sources (manifest 1.1.0, spec/knowledge.md).
 
 Shapes are checked first (knowledge_shape.py); a source with a malformed shape
 gets no further checks. Then: every action named exists and is Read +

@@ -1,6 +1,6 @@
 # Tangram App Manifest Specification
 
-**Spec revision:** 1.2 · **Manifest spec version:** `v1` · **Schema package:** `tangram-app-manifest@1.2.0`
+**Spec revision:** 1.1 · **Manifest spec version:** `v1` · **Schema package:** `tangram-app-manifest@1.1.0`
 
 The Tangram App Manifest is an open specification for describing applications that run on a Tangram OS platform — what an application *is* (identity and metadata), what it *exposes* (resources, actions, APIs, UI components, agent tools), what it *needs* (configuration, secrets, infrastructure), and how it is *deployed* (containers, source builds, Helm charts).
 
@@ -20,7 +20,7 @@ A manifest is a declarative package. It contains no imperative install logic: th
 | [Agents](agent.md) | Agent identity, tool declarations, bindings, skills |
 | [UI](ui.md) | Published UI components, surfaces, and UI deployment modes |
 | [Notifications](notifications.md) | Notification types an app declares; headlines; platform-sent types |
-| [Knowledge sources](knowledge.md) | Collections an app offers for syncing into Knowledge Spaces (since 1.2.0) |
+| [Knowledge sources](knowledge.md) | Collections an app offers for syncing into Knowledge Spaces (since 1.1.0) |
 | [Deployment](deployment.md) | Components, source artifacts, Helm, infrastructure claims, observability, integrations |
 | [Versioning](versioning.md) | Schema versioning and compatibility policy |
 
@@ -29,7 +29,7 @@ A manifest is a declarative package. It contains no imperative install logic: th
 The canonical, machine-readable schema is the published [Pkl](https://pkl-lang.org) package:
 
 ```
-package://pkg.pkl-lang.org/github.com/tangram-data/tangram-app-manifest/tangram-app-manifest@1.2.0
+package://pkg.pkl-lang.org/github.com/tangram-data/tangram-app-manifest/tangram-app-manifest@1.1.0
 ```
 
 Manifests are authored in Pkl and evaluated by the platform to a JSON projection. Where this prose and the published schema disagree, the schema wins.

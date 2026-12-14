@@ -1,7 +1,7 @@
 module ai.tangram.os.knowledge
 
 // ---------------------------------------------------------------------------
-// Knowledge sources (since 1.2.0)
+// Knowledge sources (since 1.1.0)
 //
 // Collections an app offers for copying into Knowledge Spaces: how to list
 // every item, how to read one item completely, and (optionally) which

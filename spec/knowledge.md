@@ -1,6 +1,6 @@
 # Knowledge sources
 
-**Module:** `knowledge.pkl` · **Since:** `tangram-app-manifest@1.2.0` (needs Tangram OS 1.2.0) · **Declared in:** `app.pkl` (optional, any app type)
+**Module:** `knowledge.pkl` · **Since:** `tangram-app-manifest@1.1.0` (needs Tangram OS 1.1.0) · **Declared in:** `app.pkl` (optional, any app type)
 
 A knowledge source is a collection of documents an app can offer to Knowledge Spaces: Confluence pages,
 Drive files, notes in a backend app. Workspace admins choose which sources are copied into which Spaces, and

@@ -198,8 +198,8 @@ Use these instead of any `x-tangram-*` OpenAPI extension other than
 ### Knowledge sources (optional)
 
 To let admins sync the app's documents into Knowledge Spaces, declare
-`knowledgeSources: knowledge.Sources` in `app.pkl` (schema 1.2.0+, needs
-Tangram OS 1.2.0; see `spec/knowledge.md`): a `full` listing, a `reader` for
+`knowledgeSources: knowledge.Sources` in `app.pkl` (schema 1.1.0+, needs
+Tangram OS 1.1.0; see `spec/knowledge.md`): a `full` listing, a `reader` for
 one item's complete content, optional `containers` and `incremental` changes.
 Every action named must be Read + Stateless.
 

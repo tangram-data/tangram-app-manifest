@@ -113,8 +113,8 @@ class KnowledgeSourcesTest(unittest.TestCase):
         validate_knowledge_sources(ManifestPackage(app, (), (), (), None, None, None, Path(".")), {}, findings)
         self.assertEqual(findings.items, [])
 
-    def test_schema_1_2_needs_os_1_2(self):
-        self.assertEqual(MANIFEST_SCHEMAS["1.2"], "1.2.0")
+    def test_schema_1_1_needs_os_1_1(self):
+        self.assertEqual(MANIFEST_SCHEMAS["1.1"], "1.1.0")
 
     def drive(self):
         return copy.deepcopy(DRIVE)

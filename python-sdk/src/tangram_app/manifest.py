@@ -105,7 +105,7 @@ class Application:
     website: str | None = None
     supported_cloud_providers: tuple[CloudProvider, ...] | None = None
     minimum_tangram_os_version: str | None = None
-    # knowledgeSources (manifest 1.2.0) as declared; checked by knowledge_sources.py
+    # knowledgeSources (manifest 1.1.0) as declared; checked by knowledge_sources.py
     knowledge_sources: Mapping[str, Any] | None = field(default=None, compare=False, hash=False)
 
     @property
