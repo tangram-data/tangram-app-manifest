@@ -7,6 +7,11 @@ types {
     trigger = new AccessGranted { resourceType = "Notebook" }
   }
   new NotificationType {
+    id = "access-removed-notebook"; title = "Removed from a notebook"; group = sharing; interruptionLevel = "passive"
+    headline { text = "{actor} removed your access to {resource}" }
+    trigger = new AccessRevoked { resourceType = "Notebook" }
+  }
+  new NotificationType {
     id = "session-stopped"; title = "Notebook session stopped"; interruptionLevel = "passive"
     group { id = "sessions"; label = "Sessions" }
     headline {

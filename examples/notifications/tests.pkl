@@ -16,8 +16,9 @@ facts {
     fields.output.text.length > 0
   }
   ["valid example declares both kinds of type"] {
-    valid.types.toList().map((t) -> t.id) == List("access-notebook", "session-stopped")
+    valid.types.toList().map((t) -> t.id) == List("access-notebook", "access-removed-notebook", "session-stopped")
     valid.types.toList().first.trigger.kind == "access-granted"
+    valid.types.toList()[1].trigger.kind == "access-revoked"
   }
   ["every invalid example is rejected"] {
     for (_path, m in invalid) {
