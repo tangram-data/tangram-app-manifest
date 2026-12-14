@@ -1,0 +1,3 @@
+import "../../../src/knowledge.pkl" as k
+import "../../../src/resources.pkl" as r
+x: k.Sources = new { ["p"] { doc = "d"; containers { ["f"] { action = "Folder.List"; items = r.responseField("folders"); id = "id"; title = "t"; resource = "" } }; full { action = "Note.List"; items = r.responseField("notes"); id = "id"; containerOf { new k.Ref { path = "f"; kinds { "f" } } } }; reader { action = "Note.Get"; id = "parameters.id"; format = "markdown"; content = "body" } } }

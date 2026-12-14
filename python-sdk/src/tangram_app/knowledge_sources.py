@@ -32,6 +32,7 @@ def validate_knowledge_sources(
         findings.error("knowledge.shape", _BASE, "knowledgeSources must be a mapping of source name to source")
         return
     actions = _actions(package)
+    types = {t.name: t for t in package.resource_type_definitions}
     before = len(findings.items)
     _EXPANSIONS.clear()
     for name, source in sources.items():
@@ -41,7 +42,7 @@ def validate_knowledge_sources(
             shape.error("knowledge.shape", _BASE, "source names must be non-empty")
         shape.object(source, "Source", where)
         if shape.ok:
-            _Source(findings, where, actions, operations, source).check()
+            _Source(findings, where, actions, operations, source, types).check()
     _EXPANSIONS.clear()
     if len(findings.items) == before:
         findings.ok("knowledge.sources", _BASE, f"{len(sources)} knowledge source(s) declared")
@@ -59,7 +60,8 @@ def _actions(package: ManifestPackage) -> dict[str, Any]:
 
 
 class _Source:
-    def __init__(self, findings, where, actions, operations, source: Mapping[str, Any]):
+    def __init__(self, findings, where, actions, operations, source: Mapping[str, Any], types=None):
+        self.types = types or {}
         self.findings = findings
         self.where = where
         self.actions = actions
@@ -75,6 +77,8 @@ class _Source:
         for kind, listing in (self.source.get("containers") or {}).items():
             self.listing(listing, f"containers.{kind}")
             self.refs(listing.get("parentOf"), f"containers.{kind}.parentOf")
+            if listing.get("resource") is not None:
+                self.resource(listing["resource"], f"containers.{kind}.resource")
         if self.source.get("incremental") is not None:
             self.changes(self.source["incremental"])
         self.reader(self.source["reader"], "reader")
@@ -142,6 +146,18 @@ class _Source:
     def kind(self, kind: str, field: str) -> None:
         if kind not in self.kinds:
             self.error("knowledge.container_unknown", field, f"container kind {kind!r} is not declared in containers")
+
+    def resource(self, name: str, field: str) -> None:
+        """A container's resource type: the app's own, named by its id alone under the workspace."""
+        declared = self.types.get(name)
+        if declared is None:
+            self.error("knowledge.resource_unknown", field, f"{name!r} is not a resource type this app declares")
+        elif declared.scope_type is None or (declared.scope_type.app.group, declared.scope_type.app.name,
+                                             declared.scope_type.name) != ("ai.tangram-os", "core", "Workspace"):
+            self.error(
+                "knowledge.resource_scope", field,
+                f"{name} must be scoped to the workspace (scopeType = r.WORKSPACE_TYPE), so a container id names it",
+            )
 
     def refs(self, refs: Any, field: str) -> None:
         for index, ref in enumerate(refs or ()):

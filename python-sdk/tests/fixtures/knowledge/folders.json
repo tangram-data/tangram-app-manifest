@@ -1,0 +1,69 @@
+{
+  "knowledgeSources": {
+    "notes": {
+      "doc": "Notes in folders",
+      "full": {
+        "action": "Note.ListAll",
+        "arguments": {},
+        "items": {
+          "type": "ResponseField",
+          "path": "notes"
+        },
+        "id": "id",
+        "title": "title",
+        "modified": "version",
+        "containerOf": [
+          {
+            "path": "folder_id",
+            "kinds": [
+              "folder"
+            ]
+          }
+        ],
+        "scopes": {},
+        "skipWhen": {},
+        "incompleteWhen": "incomplete",
+        "pages": {
+          "readFrom": "next",
+          "sendAs": "parameters.cursor"
+        }
+      },
+      "reader": {
+        "action": "Note.Get",
+        "id": "parameters.note_id",
+        "arguments": {},
+        "format": "markdown",
+        "content": "body",
+        "byType": {}
+      },
+      "containers": {
+        "folder": {
+          "action": "Folder.ListAll",
+          "arguments": {},
+          "items": {
+            "type": "ResponseField",
+            "path": "folders"
+          },
+          "id": "id",
+          "title": "title",
+          "resource": "Folder",
+          "parentOf": [
+            {
+              "path": "parent_id",
+              "kinds": [
+                "folder"
+              ]
+            }
+          ],
+          "incompleteWhen": "incomplete",
+          "scopes": {},
+          "pages": {
+            "readFrom": "next",
+            "sendAs": "parameters.cursor"
+          }
+        }
+      },
+      "complete": true
+    }
+  }
+}

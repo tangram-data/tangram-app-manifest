@@ -35,7 +35,7 @@ SCHEMA: dict[str, dict[str, Any]] = {
     "Scope": {"argument?": "str", "arguments=": _ARGS, "coverage": ("enum", "direct", "subtree")},
     "ContainerList": {
         "action": "action", "arguments=": _ARGS, "items": ("obj", "ResponseField"), "id": "path",
-        "title": "path", "url?": "path", "urlBase?": "path", "parentOf=": ("list", ("obj", "Ref")), "incompleteWhen?": "path",
+        "title": "path", "url?": "path", "urlBase?": "path", "resource?": "str", "parentOf=": ("list", ("obj", "Ref")), "incompleteWhen?": "path",
         "scopes=": ("map", ("obj", "Scope")), "pages?": _PAGES,
     },
     "Changes": {

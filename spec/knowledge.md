@@ -82,7 +82,23 @@ replaces `{id}` in `arguments` values. `coverage` is `"subtree"` (everything und
 
 Like `Scan`, for containers: `action`, `arguments`, `items`, `id`, `title` (required), `url`, `urlBase`, `parentOf`
 (its parent container, a `Listing<Ref>`), `incompleteWhen`, `scopes` (list the containers inside one container),
-`pages`. When `items` names a single object, the listing is one container (e.g. "My Drive").
+`pages`, `resource`. When `items` names a single object, the listing is one container (e.g. "My Drive").
+
+`resource` (optional) names one of the app's own resource types, scoped to the workspace (`scopeType =
+r.WORKSPACE_TYPE`), when each container's `id` is the id the app registers that resource under (a Notes folder is
+the resource `Folder` `<workspace>/<id>`). Tangram can then give a sync's service account read access on just the
+containers its rules copy from, instead of across the workspace. This applies only when:
+
+- every rule that copies documents names a container of a kind with `resource` (no rule for the whole source, no
+  default Space for unmapped documents);
+- every action the source calls is `skipAuth`: the app checks each item itself and its listings answer only what
+  the caller can read (Tangram checks other actions against the whole workspace before the app sees them);
+- every privilege the source's actions need (including `additionalPrivileges`) is on that type or a type under it,
+  and the app has a role on that type (or on a type under it) covering them, e.g. a `reader` preset role.
+
+A role bound on a container covers what the app keeps under it: resources whose full name sits under the
+container's, and anything the app's own access rules put inside it (Notes: subfolders and their notes). Otherwise
+the grant is workspace-wide, as without `resource`; the admin's preview says which applied and why.
 
 ### `Changes` (the `incremental` feed)
 
@@ -144,6 +160,7 @@ Checked when the app is registered (and by `tangram app manifest validate`):
   `parts` needs `partText`; `children` needs `parts`. `byType` readers follow the same rules, and need `full.type`.
 - `incremental.events` is not empty; without `eventType` its only key is `"default"`.
 - `perContainer` and `perContainerArgument` are set together.
+- A container `resource` is a resource type the app declares, scoped to the workspace.
 
 Tangram also promises, when it syncs:
 
@@ -154,6 +171,8 @@ Tangram also promises, when it syncs:
 - A tombstone is a hint: with a `lookup`, Tangram checks the item first (gone or skipped → removed; still
   visible → updated). Without one, the tombstone removes the copy.
 - Items whose container is unknown are held back, not sent to a default Space.
+- Items in excluded areas are counted, not remembered: Tangram keeps only their id and containers, never their
+  title or link.
 
 ## Example: Confluence
 

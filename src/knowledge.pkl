@@ -103,6 +103,9 @@ class ContainerList {
   url: Path?
   /// Response path (not item) whose value prefixes relative `url`s.
   urlBase: Path?
+  /// One of the app's own resource types (scoped to the workspace) whose id each container's `id` is. Lets a sync's
+  /// service account be granted read access on just the containers its rules copy from.
+  resource: String(!isEmpty)?
   /// Its parent container.
   parentOf: Listing<Ref> = new {}
   incompleteWhen: Path?

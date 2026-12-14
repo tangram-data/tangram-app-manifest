@@ -14,12 +14,18 @@ FIXTURES = Path(__file__).parent / "fixtures" / "knowledge"
 # Rendered from examples/knowledge/{confluence,drive}.pkl.
 CONFLUENCE = json.loads((FIXTURES / "confluence.json").read_text())
 DRIVE = json.loads((FIXTURES / "drive.json").read_text())
+# Rendered from examples/knowledge/folders.pkl (its `knowledgeSources`).
+FOLDERS = json.loads((FIXTURES / "folders.json").read_text())["knowledgeSources"]
 
 
-def _type(name, *actions):
+WORKSPACE = {"app": {"group": "ai.tangram-os", "name": "core"}, "name": "Workspace"}
+
+
+def _type(name, *actions, scope=None):
     return AppResourceTypeDefinition.from_dict(
         {
             "name": name,
+            **({"scopeType": scope} if scope else {}),
             "activeVersion": "v1",
             "versions": [{
                 "version": "v1",
@@ -45,6 +51,8 @@ RESOURCE_TYPES = (
     _type("Drive", _read("List"), _read("Get")),
     _type("File", _read("Get"), _read("Search"), _read("Download"), _read("Export")),
     _type("Change", _read("List"), _read("StartPageToken")),
+    _type("Folder", _read("ListAll"), scope=WORKSPACE),
+    _type("Note", _read("ListAll"), _read("Get"), scope={"app": {"group": "com.example", "name": "x"}, "name": "Folder"}),
 )
 
 
@@ -62,7 +70,7 @@ def _parameter_names(value):
         yield value.split(".", 1)[1]
 
 
-_NAMES = frozenset(_parameter_names([CONFLUENCE, DRIVE])) | {"filter[id]"}
+_NAMES = frozenset(_parameter_names([CONFLUENCE, DRIVE, FOLDERS])) | {"filter[id]"}
 BODY_DOC = {"openapi": "3.0.3", "paths": {}}
 BODY_OP = {"requestBody": {"content": {"application/json": {"schema": {
     "type": "object", "properties": {"start_cursor": {"type": "string"}}}}}}}
@@ -92,7 +100,7 @@ def _errors(sources, resource_types=RESOURCE_TYPES):
 
 class KnowledgeSourcesTest(unittest.TestCase):
     def test_examples_are_valid(self):
-        for sources in (CONFLUENCE, DRIVE, {**CONFLUENCE, **DRIVE}):
+        for sources in (CONFLUENCE, DRIVE, FOLDERS, {**CONFLUENCE, **DRIVE}):
             items = _validate(sources)
             self.assertEqual([f.code for f in items], ["knowledge.sources"], items)
 
@@ -123,6 +131,22 @@ class KnowledgeSourcesTest(unittest.TestCase):
             ("knowledge.url_base", base + "full.urlBase"),
             ("knowledge.url_base", base + "containers.space.urlBase"),
         })
+
+    def test_container_resource_is_a_workspace_type_of_the_app(self):
+        field = "knowledgeSources.notes.containers.folder.resource"
+        s = copy.deepcopy(FOLDERS)
+        s["notes"]["containers"]["folder"]["resource"] = "Missing"
+        self.assertEqual(_errors(s), {("knowledge.resource_unknown", field)})
+        # Note sits under Folder: an id alone doesn't name it
+        s["notes"]["containers"]["folder"]["resource"] = "Note"
+        self.assertEqual(_errors(s), {("knowledge.resource_scope", field)})
+        s["notes"]["containers"]["folder"]["resource"] = ""
+        self.assertEqual(_errors(s), {("knowledge.shape", field)})
+
+    def test_container_resource_is_optional(self):
+        s = copy.deepcopy(FOLDERS)
+        del s["notes"]["containers"]["folder"]["resource"]
+        self.assertEqual(_errors(s), set())
 
     def test_url_base_is_a_path(self):
         s = self.confluence()

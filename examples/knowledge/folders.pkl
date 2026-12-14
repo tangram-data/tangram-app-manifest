@@ -1,0 +1,22 @@
+/// A backend app whose folders are Tangram resources: a sync's service account can be granted read access on just
+/// the folders its rules copy from (`resource`). The app's own listings answer only what the caller can read.
+module ai.tangram.os.examples.knowledge.folders
+
+import "../../src/knowledge.pkl" as k
+import "../../src/resources.pkl" as r
+
+local paged = new k.Pages { readFrom = "next"; sendAs = "parameters.cursor" }
+
+knowledgeSources: k.Sources = new { ["notes"] {
+  doc = "Notes in folders"
+  containers {
+    ["folder"] { action = "Folder.ListAll"; items = r.responseField("folders"); id = "id"; title = "title"
+                 resource = "Folder"
+                 parentOf { new k.Ref { path = "parent_id"; kinds { "folder" } } }
+                 incompleteWhen = "incomplete"; pages = paged }
+  }
+  full { action = "Note.ListAll"; items = r.responseField("notes"); id = "id"; title = "title"; modified = "version"
+         containerOf { new k.Ref { path = "folder_id"; kinds { "folder" } } }
+         incompleteWhen = "incomplete"; pages = paged }
+  reader { action = "Note.Get"; id = "parameters.note_id"; format = "markdown"; content = "body" }
+} }

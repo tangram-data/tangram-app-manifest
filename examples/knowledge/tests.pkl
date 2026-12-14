@@ -5,6 +5,7 @@ import "pkl:test"
 import "confluence.pkl"
 import "drive.pkl"
 import "notion-like.pkl" as notion
+import "folders.pkl"
 
 local invalid = import*("invalid/*.pkl")
 
@@ -13,6 +14,7 @@ facts {
     confluence.output.text.contains("knowledgeSources {")
     drive.output.text.contains("\"Change.StartPageToken\"")
     notion.output.text.contains("maxDepth = 5")
+    folders.output.text.contains("resource = \"Folder\"")
   }
   ["defaults"] {
     confluence.knowledgeSources["pages"].complete == true
@@ -20,6 +22,7 @@ facts {
     drive.knowledgeSources["files"].incremental.expired == 410
     drive.knowledgeSources["files"].incremental.lookup.item == ""
     drive.knowledgeSources["files"].full.items.type == "ResponseField"
+    drive.knowledgeSources["files"].containers["folder"].resource == null
   }
   ["shared locals are applied"] {
     drive.knowledgeSources["files"].full.arguments["parameters.supportsAllDrives"] == "true"
