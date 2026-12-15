@@ -3,10 +3,19 @@ amends "pkl:test"
 
 import "pkl:test"
 import "valid.pkl"
+import "../../src/manifest.pkl"
+
+local future: manifest.ActAsUser = new {
+  scopes { "reports"; "feature-2" }
+  reason = "Exercise a feature introduced by a later Core release"
+}
 
 local invalid = import*("invalid/*.pkl")
 
 facts {
+  ["scope identifiers do not depend on the platform feature list"] {
+    future.scopes.toList() == List("reports", "feature-2")
+  }
   ["valid example renders its scopes, WebSocket and isolated paths"] {
     valid.actAsUser.scopes.toList() == List("app", "sql", "people")
     valid.deployment.webSockets.first == "^/ws/(notes|sheets)/[0-9a-f]{32}$"

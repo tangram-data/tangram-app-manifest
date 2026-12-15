@@ -1,0 +1,2 @@
+import "../../../src/manifest.pkl"
+actAsUser: manifest.ActAsUser = new { scopes { "all" }; reason = "x" }

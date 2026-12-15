@@ -1,2 +1,0 @@
-import "../../../src/manifest.pkl"
-actAsUser: manifest.ActAsUser = new { scopes { "admin" }; reason = "x" }

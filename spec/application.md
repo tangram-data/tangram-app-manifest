@@ -38,7 +38,7 @@ readme      = read("README.md").text
 | `supportedCloudProviders` | `List<CloudProvider>` | MAY | Restricts installation to the listed providers (`Local`, `AWS`, `Azure`, `GCP`, `Scaleway`, `Ovh`). Omitted means all. |
 | `minimumTangramOSVersion` | `String` | MAY | The oldest Tangram OS release this app version runs on (`MAJOR.MINOR.PATCH`, e.g. `"1.1.0"`). Since `tangram-app-manifest@1.1.0`. The platform also derives a floor from the schema version the package pins; see [Platform compatibility](versioning.md#platform-compatibility). |
 | `knowledgeSources` | `Mapping<String, knowledge.Source>` | MAY | Collections the app offers for syncing into Knowledge Spaces, by source name. Any app type. Since `tangram-app-manifest@1.1.0` (needs Tangram OS 1.1.0); see [Knowledge sources](knowledge.md). Type it as `knowledge.Sources`. |
-| `actAsUser` | `ActAsUser` | MAY | What the app may do as the signed-in person when the platform forwards their requests to it: `scopes` (non-empty, from `app`, `sql`, `people`, `all`) and a `reason` shown to the admin. Since `tangram-app-manifest@1.1.0`. See [Acting as the person](#acting-as-the-person). |
+| `actAsUser` | `ActAsUser` | MAY | What the app may do as the signed-in person when the platform forwards their requests to it: `scopes` (non-empty, distinct feature identifiers) and a `reason` shown to the admin. Since `tangram-app-manifest@1.1.0`. See [Acting as the person](#acting-as-the-person). |
 
 The pair `group/name` is the application's canonical reference everywhere else in the platform: agent tool bindings (`com.acme/salesforce`), UI component catalog names (`{group}/{app}/{component}`), resource-type identities, and OAuth callback paths.
 
@@ -91,20 +91,23 @@ actAsUser: manifest.ActAsUser = new {
 }
 ```
 
-| Scope | What a forwarded request may do |
+The target Core release defines which features it supports. The schema checks identifier syntax
+(`^[a-z][a-z0-9-]{0,62}$`) and reserves `all`. A valid identifier alone grants no permission.
+Core rejects unsupported names. Adding a feature does not require another schema release.
+The following examples illustrate possible requests.
+
+| Example | What a forwarded request may do |
 |---|---|
 | `app` | The application's own resources: register, rename and delete them, list its roles and role bindings, and share one of its resources with one of its roles. |
-| `sql` | List the workspace's SQL engines and log in to the SQL gateway as the person. |
+| `sql` | List workspace engines and semantic models, compile semantic queries and run SQL as the person. |
 | `people` | Look up people and service accounts. |
-| `all` | Anything the person can do, in any workspace, except minting credentials (no access tokens, no calls to other apps as the person). |
 
-- The admin installing the application sees the scopes and the reason and approves them, or fewer; installing
-  without choosing grants what the version requests (unless the admin already chose). Upgrades never change the
-  grant: scopes a new version adds stay ungranted until the admin approves them. The admin can change or revoke the
-  grant at any time; uninstalling deletes it.
-- The platform forwards only the scopes both granted and requested by the installed version, as a short-lived token
-  (at most 15 minutes, never longer than the caller's own). Every scope but `all` works only in the installation's
-  workspace. It keeps the caller's own limits (personal access token restrictions, agent approvals).
+- The reason must contain non-whitespace text and be at most 200 characters.
+- Installation and upgrade require approval of every requested feature. Already covered requests
+  reuse the existing grant. A deployed version missing any approval waits for approval.
+- Credentials are limited to the requested features, caller restrictions and request workspace.
+  They expire within 15 minutes and never outlive the source credential. Storage credentials
+  already issued can have a different lifetime.
 - Revocation applies to new requests within seconds. An open WebSocket is closed within 30 seconds; an open SQL
   session ends when its token expires (at most 15 minutes).
 - Applications MUST NOT store the token or use it after the request it came with.
