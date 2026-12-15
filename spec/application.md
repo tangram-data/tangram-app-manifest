@@ -94,7 +94,7 @@ actAsUser: manifest.ActAsUser = new {
 | Scope | What a forwarded request may do |
 |---|---|
 | `app` | The application's own resources: register, rename and delete them, list its roles and role bindings, and share one of its resources with one of its roles. |
-| `sql` | List the workspace's SQL engines and log in to the SQL gateway as the person. |
+| `sql` | List the workspace's SQL engines and semantic models, compile semantic queries to SQL, and log in to the SQL gateway as the person. Semantic models and engines stay in the application's workspace. |
 | `people` | Look up people and service accounts. |
 | `all` | Anything the person can do, in any workspace, except minting credentials (no access tokens, no calls to other apps as the person). |
 
