@@ -165,9 +165,18 @@ typealias UIDeploymentMode = "None"|"Proxy"|"OSBuiltIn"|"UIComponent"
 /// `_`, `~` and `-` only (no dots, encodings or empty segments).
 typealias IsolatedPath = String(matches(Regex(#"(/[A-Za-z0-9_~-]+)*/\{session\}(/[A-Za-z0-9_~-]+)*"#)))
 
-// no isolated path may be another's path prefix: which rule applies must be unambiguous
-local const function noPrefixes(paths: List<String>): Boolean =
-  paths.every((a) -> paths.every((b) -> a == b || !b.startsWith(a + "/")))
+// One segment can match the same request segment as another: equal, or `{session}` against a 32-hex literal.
+local const function sameSegment(a: String, b: String): Boolean =
+  a == b || (a == "{session}" && b.matches(Regex("[0-9a-f]{32}"))) || (b == "{session}" && a.matches(Regex("[0-9a-f]{32}")))
+
+// Two paths overlap when one request could fall under both (they agree on every segment they share).
+local const function overlap(a: List<String>, b: List<String>): Boolean =
+  let (n = if (a.length < b.length) a.length else b.length)
+    IntSeq(0, n - 1).toList().every((i) -> sameSegment(a[i], b[i]))
+
+// no request may fall under two isolated paths: which one applies must be unambiguous
+local const function noOverlaps(paths: List<String>): Boolean =
+  paths.every((a) -> paths.every((b) -> a == b || !overlap(a.split("/"), b.split("/"))))
 
 /// Typed `deployment` declaration for `manifests/ui/spec.pkl`:
 ///   deployment: ui.UIDeployment = new { mode = "Proxy"; uriPatterns = List(...) }
@@ -196,7 +205,7 @@ class UIDeployment {
   /// the console, so that code can't act with the viewer's console sign-in. `{session}` stands for a 32-hex-digit
   /// session id. The platform forwards no sign-in on these paths: the app authenticates them itself (e.g. a one-time
   /// ticket swapped for a cookie). Launch a session from a normal path that redirects to the session host.
-  isolatedPaths: List<IsolatedPath>(mode == "Proxy", !isEmpty, isDistinct, noPrefixes(this))?
+  isolatedPaths: List<IsolatedPath>(mode == "Proxy", !isEmpty, isDistinct, noOverlaps(this))?
 
   /// UIComponent only: name of the entry component in `components` — the
   /// root component IS the app's UI.

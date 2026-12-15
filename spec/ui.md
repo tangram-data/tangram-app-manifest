@@ -94,9 +94,9 @@ deployment: ui.UIDeployment = new { mode = "UIComponent"; rootComponent = "home"
 | `OSBuiltIn` | UI hand-built into the platform frontend. Reserved for first-party applications. | — |
 | `UIComponent` | The platform renders the application's packaged components; `rootComponent` names the entry component in `components` — the root component *is* the application's UI. | `rootComponent` |
 
-`webSockets` (Proxy only, since `tangram-app-manifest@1.1.0`) lists regexes over the path after the application prefix, in the same form as `uriPatterns`. The gateway bridges a WebSocket upgrade to the application only when its path matches one of them and a `uriPatterns` rule with a privilege; other upgrades are refused.
+`webSockets` (Proxy only, since `tangram-app-manifest@1.1.0`) lists regexes over the path after the application prefix, in the same form as `uriPatterns`. The gateway bridges a WebSocket upgrade to the application only when its path matches one of them and either a `uriPatterns` rule with a privilege or, on the session's own host, an `isolatedPaths` entry; other upgrades are refused.
 
-`isolatedPaths` (Proxy only, since `tangram-app-manifest@1.1.0`) lists paths that run code people wrote, such as a notebook editor that shows its cells' HTML and JavaScript. `{session}` appears exactly once, as a whole segment, and stands for a 32-hex-digit session id; other segments use only letters, digits, `_`, `~` and `-`, and no path may be a prefix of another.
+`isolatedPaths` (Proxy only, since `tangram-app-manifest@1.1.0`) lists paths that run code people wrote, such as a notebook editor that shows its cells' HTML and JavaScript. `{session}` appears exactly once, as a whole segment, and stands for a 32-hex-digit session id; other segments use only letters, digits, `_`, `~` and `-`, and no request may fall under two of them (one path a prefix of another, or `{session}` lining up with a 32-hex literal).
 
 - Each session is served only on its own host, `session-<id>-<app key>.<domain>`, never on the console. Code on that host can't use the viewer's console sign-in or call the platform's APIs.
 - The platform forwards no sign-in on these paths. The application authenticates them itself, for example with a one-time ticket swapped for a cookie bound to the session.
