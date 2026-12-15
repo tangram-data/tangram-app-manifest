@@ -87,7 +87,7 @@ import "@tangram-app-manifest/manifest.pkl"
 
 actAsUser: manifest.ActAsUser = new {
   scopes { "app"; "sql"; "people" }
-  reason = "Share folders and run data tabs as you"
+  reason = "So people can share folders and run data tabs with their own access."
 }
 ```
 
@@ -97,6 +97,12 @@ actAsUser: manifest.ActAsUser = new {
 | `sql` | List the workspace's SQL engines and log in to the SQL gateway as the person. |
 | `people` | Look up people and service accounts. |
 | `all` | Anything the person can do, in any workspace, except minting credentials (no access tokens, no calls to other apps as the person). |
+
+`reason` is the one sentence the admin reads before approving. Write it from the admin's side: start with "So" and
+say what people get, not what the app does internally. Avoid "as you" (the admin approves for everyone) and
+implementation words (register, datasets, clusters). For example "So people see and change only the tables they're
+allowed to, and tables they create are theirs.", not "Create and manage Iceberg tables and catalogs as you". The
+scopes say what the app may do; the reason says why that is good for the people using it.
 
 - The admin installing the application sees the scopes and the reason and approves them, or fewer; installing
   without choosing grants what the version requests (unless the admin already chose). Upgrades never change the
