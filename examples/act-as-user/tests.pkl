@@ -1,0 +1,20 @@
+/// Conformance: the valid example renders, and every file in invalid/ is rejected.
+amends "pkl:test"
+
+import "pkl:test"
+import "valid.pkl"
+
+local invalid = import*("invalid/*.pkl")
+
+facts {
+  ["valid example renders its scopes and WebSocket paths"] {
+    valid.actAsUser.scopes.toList() == List("app", "sql", "people")
+    valid.deployment.webSockets == List("^/ws/(notes|sheets)/[0-9a-f]{32}$")
+    valid.deployment.uriPatterns.first.privilege.action == "Read"
+  }
+  ["every invalid example is rejected"] {
+    for (_path, m in invalid) {
+      test.catchOrNull(() -> m.output.text) != null
+    }
+  }
+}

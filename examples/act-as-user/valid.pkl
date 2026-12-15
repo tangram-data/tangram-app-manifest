@@ -1,0 +1,15 @@
+import "../../src/manifest.pkl"
+import "../../src/ui.pkl"
+
+actAsUser: manifest.ActAsUser = new {
+  scopes { "app"; "sql"; "people" }
+  reason = "Share folders and run data tabs as you"
+}
+deployment: ui.UIDeployment = new {
+  mode = "Proxy"
+  uriPatterns = List(new ui.UriPattern {
+    pattern = ".*"
+    privilege = new ui.UriPrivilege { resourceType = "Folder"; action = "Read" }
+  })
+  webSockets = List("^/ws/(notes|sheets)/[0-9a-f]{32}$")
+}

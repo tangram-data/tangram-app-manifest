@@ -10,6 +10,22 @@ TANGRAM_OS_GROUP_NAME = "ai.tangram-os"
 //   minimumTangramOSVersion: manifest.TangramOSVersion = "1.1.0"
 typealias TangramOSVersion = String(matches(Regex(#"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?"#)))
 
+// What an app may do as the signed-in person when Tangram forwards their requests to it. Since 1.2. In app.pkl:
+//   actAsUser: manifest.ActAsUser = new { scopes { "app"; "sql" }; reason = "Share folders and run data tabs as you" }
+// The workspace admin who installs the app approves the scopes (or fewer). Without `actAsUser` the app only gets
+// the platform identity header, never a credential. Scopes:
+//   app    — the app's own resources: register, rename and delete them, list its roles, share them with its roles
+//   sql    — list SQL engines and run queries on them as the person (SQL gateway logins)
+//   people — look up people and service accounts (names, profiles)
+//   all    — anything the person can do (in any workspace), except minting credentials
+typealias ActAsUserScope = "app"|"sql"|"people"|"all"
+
+class ActAsUser {
+  scopes: Listing<ActAsUserScope>(!isEmpty, isDistinct)
+  // shown to the admin at install, e.g. "Share folders and run data tabs as you"
+  reason: String(length.isBetween(1, 200))
+}
+
 class AppName {
   group: String
   name: String

@@ -34,6 +34,7 @@ An app version can need platform features an older Tangram OS lacks. Two inputs 
 |---|---|
 | `1.0.x` | `1.0.0` |
 | `1.1.x` | `1.1.0` |
+| `1.2.x` | `1.1.0` |
 
 The **effective minimum** is the higher of the two. Versions compare by semantic versioning (a pre-release sorts before its release; build metadata is ignored).
 

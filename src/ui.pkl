@@ -138,6 +138,20 @@ components: Listing<AppUIComponentSpec> = new Listing<AppUIComponentSpec> {}
 /// URL pattern for proxy-mode apps — defines which paths Tangram forwards.
 class UriPattern {
   pattern: String
+  /// The privilege rule for matching paths. Without one, a matching path only needs a signed-in caller; WebSocket
+  /// paths need one.
+  privilege: UriPrivilege?
+}
+
+/// A privilege on one of the app's resource types. The gateway checks it against the resource named by
+/// `resourceNameTemplate` or `resourceIdTemplate` (filled from the path); with neither, it only authenticates the
+/// caller and the app authorizes each request itself.
+class UriPrivilege {
+  resourceType: String
+  action: String
+  resourceNameTemplate: String?
+  resourceIdTemplate: String?
+  newNameTemplate: String?
 }
 
 /// How the platform serves an app's UI, declared in `manifests/ui/spec.pkl`:
@@ -163,6 +177,11 @@ class UIDeployment {
   /// Proxy only: keep that prefix for API calls the embedded UI makes back
   /// through the gateway (e.g. a server launched with `--static-prefix`).
   apiKeepAppStaticPathPrefix: Boolean(mode == "Proxy")?
+
+  /// Proxy only (since 1.2): regexes over the path after the app prefix (like `uriPatterns`) for which the gateway
+  /// bridges WebSocket upgrades to the app, e.g. `List("^/ws/notes/[0-9a-f]{32}$")`. An upgrade must also match a
+  /// `uriPatterns` rule with a privilege. Paths not listed are never upgraded.
+  webSockets: List<String>(mode == "Proxy")?
 
   /// UIComponent only: name of the entry component in `components` — the
   /// root component IS the app's UI.
