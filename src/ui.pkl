@@ -186,12 +186,12 @@ class UIDeployment {
   /// through the gateway (e.g. a server launched with `--static-prefix`).
   apiKeepAppStaticPathPrefix: Boolean(mode == "Proxy")?
 
-  /// Proxy only (since 1.2): regexes over the path after the app prefix (like `uriPatterns`) for which the gateway
+  /// Proxy only (since 1.1): regexes over the path after the app prefix (like `uriPatterns`) for which the gateway
   /// bridges WebSocket upgrades to the app, e.g. `List("^/ws/notes/[0-9a-f]{32}$")`. An upgrade must also match a
   /// `uriPatterns` rule with a privilege, or an `isolatedPaths` entry. Paths not listed are never upgraded.
   webSockets: List<String>(mode == "Proxy")?
 
-  /// Proxy only (since 1.2): paths that run code people wrote (e.g. a notebook editor showing its cells' HTML and
+  /// Proxy only (since 1.1): paths that run code people wrote (e.g. a notebook editor showing its cells' HTML and
   /// JavaScript), e.g. `List("/sessions/{session}/editor")`. Each session is served only on its own host, never on
   /// the console, so that code can't act with the viewer's console sign-in. `{session}` stands for a 32-hex-digit
   /// session id. The platform forwards no sign-in on these paths: the app authenticates them itself (e.g. a one-time

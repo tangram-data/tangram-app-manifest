@@ -41,7 +41,6 @@ class OsCompatTest(unittest.TestCase):
         self.assertEqual(os_compat.pinned_schema(_lock("1.1.0")), "1.1.0")
         self.assertEqual(os_compat.derived_minimum("1.1.0"), ("1.1.0", None))
         self.assertEqual(os_compat.derived_minimum("1.0.3"), ("1.0.0", None))
-        self.assertEqual(os_compat.derived_minimum("1.2.0"), ("1.1.0", None))
         floor, problem = os_compat.derived_minimum("1.9.0")
         self.assertIsNone(floor)
         self.assertIn("newer than this SDK knows", problem)

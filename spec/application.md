@@ -38,7 +38,7 @@ readme      = read("README.md").text
 | `supportedCloudProviders` | `List<CloudProvider>` | MAY | Restricts installation to the listed providers (`Local`, `AWS`, `Azure`, `GCP`, `Scaleway`, `Ovh`). Omitted means all. |
 | `minimumTangramOSVersion` | `String` | MAY | The oldest Tangram OS release this app version runs on (`MAJOR.MINOR.PATCH`, e.g. `"1.1.0"`). Since `tangram-app-manifest@1.1.0`. The platform also derives a floor from the schema version the package pins; see [Platform compatibility](versioning.md#platform-compatibility). |
 | `knowledgeSources` | `Mapping<String, knowledge.Source>` | MAY | Collections the app offers for syncing into Knowledge Spaces, by source name. Any app type. Since `tangram-app-manifest@1.1.0` (needs Tangram OS 1.1.0); see [Knowledge sources](knowledge.md). Type it as `knowledge.Sources`. |
-| `actAsUser` | `ActAsUser` | MAY | What the app may do as the signed-in person when the platform forwards their requests to it: `scopes` (non-empty, from `app`, `sql`, `people`, `all`) and a `reason` shown to the admin. Since `tangram-app-manifest@1.2.0`. See [Acting as the person](#acting-as-the-person). |
+| `actAsUser` | `ActAsUser` | MAY | What the app may do as the signed-in person when the platform forwards their requests to it: `scopes` (non-empty, from `app`, `sql`, `people`, `all`) and a `reason` shown to the admin. Since `tangram-app-manifest@1.1.0`. See [Acting as the person](#acting-as-the-person). |
 
 The pair `group/name` is the application's canonical reference everywhere else in the platform: agent tool bindings (`com.acme/salesforce`), UI component catalog names (`{group}/{app}/{component}`), resource-type identities, and OAuth callback paths.
 

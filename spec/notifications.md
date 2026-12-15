@@ -106,5 +106,5 @@ type rather than rejecting the app.
 ## Compatibility
 
 `notifications/notifications.pkl` is a separate optional file, so platforms that predate it ignore it. Apps that
-declare it must depend on `tangram-app-manifest` 1.1.0 or later; `AccessRevoked` needs 1.2.0 or later. A platform
+declare it must depend on `tangram-app-manifest` 1.1.0 or later (`AccessRevoked` included). A platform
 that predates `AccessRevoked` skips those types and sends no removal notices.

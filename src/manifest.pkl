@@ -10,7 +10,7 @@ TANGRAM_OS_GROUP_NAME = "ai.tangram-os"
 //   minimumTangramOSVersion: manifest.TangramOSVersion = "1.1.0"
 typealias TangramOSVersion = String(matches(Regex(#"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?"#)))
 
-// What an app may do as the signed-in person when Tangram forwards their requests to it. Since 1.2. In app.pkl:
+// What an app may do as the signed-in person when Tangram forwards their requests to it. Since 1.1. In app.pkl:
 //   actAsUser: manifest.ActAsUser = new { scopes { "app"; "sql" }; reason = "Share folders and run data tabs as you" }
 // The workspace admin who installs the app approves the scopes (or fewer). Without `actAsUser` the app only gets
 // the platform identity header, never a credential. Scopes:
