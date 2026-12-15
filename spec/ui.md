@@ -90,11 +90,31 @@ deployment: ui.UIDeployment = new { mode = "UIComponent"; rootComponent = "home"
 | Mode | Meaning | Extra fields |
 |---|---|---|
 | `None` | The application has no UI (default). | — |
-| `Proxy` | The application serves its own UI from its container; the gateway forwards matching paths. | `uriPatterns` (REQUIRED), `keepAppStaticPathPrefix?`, `apiKeepAppStaticPathPrefix?`, `webSockets?` |
+| `Proxy` | The application serves its own UI from its container; the gateway forwards matching paths. | `uriPatterns` (REQUIRED), `keepAppStaticPathPrefix?`, `apiKeepAppStaticPathPrefix?`, `webSockets?`, `isolatedPaths?` |
 | `OSBuiltIn` | UI hand-built into the platform frontend. Reserved for first-party applications. | — |
 | `UIComponent` | The platform renders the application's packaged components; `rootComponent` names the entry component in `components` — the root component *is* the application's UI. | `rootComponent` |
 
 `webSockets` (Proxy only, since `tangram-app-manifest@1.2.0`) lists regexes over the path after the application prefix, in the same form as `uriPatterns`. The gateway bridges a WebSocket upgrade to the application only when its path matches one of them and a `uriPatterns` rule with a privilege; other upgrades are refused.
+
+`isolatedPaths` (Proxy only, since `tangram-app-manifest@1.2.0`) lists paths that run code people wrote, such as a notebook editor that shows its cells' HTML and JavaScript. `{session}` appears exactly once, as a whole segment, and stands for a 32-hex-digit session id; other segments use only letters, digits, `_`, `~` and `-`, and no path may be a prefix of another.
+
+- Each session is served only on its own host, `session-<id>-<app key>.<domain>`, never on the console. Code on that host can't use the viewer's console sign-in or call the platform's APIs.
+- The platform forwards no sign-in on these paths. The application authenticates them itself, for example with a one-time ticket swapped for a cookie bound to the session.
+- The console refuses these paths. Launch a session from an ordinary `uriPatterns` path that redirects the browser to the session host (the platform passes the host template to the application as `tangram_app_session_origin`).
+- A WebSocket on an isolated path needs a `webSockets` entry.
+- Requests whose path has `.` or `..` segments, `//`, or encoded `/`, `\` or `.` are rejected for applications that declare isolated paths.
+
+```pkl
+deployment: ui.UIDeployment = new {
+  mode = "Proxy"
+  isolatedPaths = List("/sessions/{session}/editor")
+  webSockets = List("^/sessions/[0-9a-f]{32}/editor/")
+  uriPatterns = List(new ui.UriPattern {
+    pattern = ".*"
+    privilege = new ui.UriPrivilege { resourceType = "Notebook"; action = "Read" }
+  })
+}
+```
 
 Constraints (enforced at manifest load): `uriPatterns` is meaningful only when `mode == "Proxy"`, `rootComponent` only when `mode == "UIComponent"`. `Proxy` is the only gateway-served mode and MUST declare `uriPatterns`. In `UIComponent` mode, authors SHOULD set `rootComponent`; when set, it MUST name a component declared in `components`.
 

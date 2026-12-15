@@ -548,6 +548,7 @@
     "keepAppStaticPathPrefix": true,
     "apiKeepAppStaticPathPrefix": null,
     "webSockets": null,
+    "isolatedPaths": null,
     "rootComponent": null
   },
   "uiComponentDeployment_": {
@@ -556,6 +557,7 @@
     "keepAppStaticPathPrefix": null,
     "apiKeepAppStaticPathPrefix": null,
     "webSockets": null,
+    "isolatedPaths": null,
     "rootComponent": "churn-explorer"
   },
   "componentSpec_": {

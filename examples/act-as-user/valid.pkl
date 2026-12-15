@@ -11,5 +11,6 @@ deployment: ui.UIDeployment = new {
     pattern = ".*"
     privilege = new ui.UriPrivilege { resourceType = "Folder"; action = "Read" }
   })
-  webSockets = List("^/ws/(notes|sheets)/[0-9a-f]{32}$")
+  webSockets = List("^/ws/(notes|sheets)/[0-9a-f]{32}$", "^/sessions/[0-9a-f]{32}/editor/")
+  isolatedPaths = List("/sessions/{session}/editor", "/sessions/{session}/app")
 }
