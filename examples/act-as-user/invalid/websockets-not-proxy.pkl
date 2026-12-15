@@ -1,0 +1,2 @@
+import "../../../src/ui.pkl"
+deployment: ui.UIDeployment = new { mode = "UIComponent"; webSockets = List("^/ws$") }

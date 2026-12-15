@@ -138,6 +138,20 @@ components: Listing<AppUIComponentSpec> = new Listing<AppUIComponentSpec> {}
 /// URL pattern for proxy-mode apps — defines which paths Tangram forwards.
 class UriPattern {
   pattern: String
+  /// The privilege rule for matching paths. Without one, a matching path only needs a signed-in caller; WebSocket
+  /// paths need one.
+  privilege: UriPrivilege?
+}
+
+/// A privilege on one of the app's resource types. The gateway checks it against the resource named by
+/// `resourceNameTemplate` or `resourceIdTemplate` (filled from the path); with neither, it only authenticates the
+/// caller and the app authorizes each request itself.
+class UriPrivilege {
+  resourceType: String
+  action: String
+  resourceNameTemplate: String?
+  resourceIdTemplate: String?
+  newNameTemplate: String?
 }
 
 /// How the platform serves an app's UI, declared in `manifests/ui/spec.pkl`:
@@ -146,6 +160,23 @@ class UriPattern {
 /// hand-built into the tangram OS frontend — first-party apps only), or
 /// `UIComponent` (the platform renders the app's packaged components).
 typealias UIDeploymentMode = "None"|"Proxy"|"OSBuiltIn"|"UIComponent"
+
+/// A path after the app prefix with `{session}` as exactly one whole segment; other segments use letters, digits,
+/// `_`, `~` and `-` only (no dots, encodings or empty segments).
+typealias IsolatedPath = String(matches(Regex(#"(/[A-Za-z0-9_~-]+)*/\{session\}(/[A-Za-z0-9_~-]+)*"#)))
+
+// One segment can match the same request segment as another: equal, or `{session}` against a 32-hex literal.
+local const function sameSegment(a: String, b: String): Boolean =
+  a == b || (a == "{session}" && b.matches(Regex("[0-9a-f]{32}"))) || (b == "{session}" && a.matches(Regex("[0-9a-f]{32}")))
+
+// Two paths overlap when one request could fall under both (they agree on every segment they share).
+local const function overlap(a: List<String>, b: List<String>): Boolean =
+  let (n = if (a.length < b.length) a.length else b.length)
+    IntSeq(0, n - 1).toList().every((i) -> sameSegment(a[i], b[i]))
+
+// no request may fall under two isolated paths: which one applies must be unambiguous
+local const function noOverlaps(paths: List<String>): Boolean =
+  paths.every((a) -> paths.every((b) -> a == b || !overlap(a.split("/"), b.split("/"))))
 
 /// Typed `deployment` declaration for `manifests/ui/spec.pkl`:
 ///   deployment: ui.UIDeployment = new { mode = "Proxy"; uriPatterns = List(...) }
@@ -163,6 +194,18 @@ class UIDeployment {
   /// Proxy only: keep that prefix for API calls the embedded UI makes back
   /// through the gateway (e.g. a server launched with `--static-prefix`).
   apiKeepAppStaticPathPrefix: Boolean(mode == "Proxy")?
+
+  /// Proxy only (since 1.1): regexes over the path after the app prefix (like `uriPatterns`) for which the gateway
+  /// bridges WebSocket upgrades to the app, e.g. `List("^/ws/notes/[0-9a-f]{32}$")`. An upgrade must also match a
+  /// `uriPatterns` rule with a privilege, or an `isolatedPaths` entry. Paths not listed are never upgraded.
+  webSockets: List<String>(mode == "Proxy")?
+
+  /// Proxy only (since 1.1): paths that run code people wrote (e.g. a notebook editor showing its cells' HTML and
+  /// JavaScript), e.g. `List("/sessions/{session}/editor")`. Each session is served only on its own host, never on
+  /// the console, so that code can't act with the viewer's console sign-in. `{session}` stands for a 32-hex-digit
+  /// session id. The platform forwards no sign-in on these paths: the app authenticates them itself (e.g. a one-time
+  /// ticket swapped for a cookie). Launch a session from a normal path that redirects to the session host.
+  isolatedPaths: List<IsolatedPath>(mode == "Proxy", !isEmpty, isDistinct, noOverlaps(this))?
 
   /// UIComponent only: name of the entry component in `components` — the
   /// root component IS the app's UI.

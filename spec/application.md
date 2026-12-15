@@ -38,6 +38,7 @@ readme      = read("README.md").text
 | `supportedCloudProviders` | `List<CloudProvider>` | MAY | Restricts installation to the listed providers (`Local`, `AWS`, `Azure`, `GCP`, `Scaleway`, `Ovh`). Omitted means all. |
 | `minimumTangramOSVersion` | `String` | MAY | The oldest Tangram OS release this app version runs on (`MAJOR.MINOR.PATCH`, e.g. `"1.1.0"`). Since `tangram-app-manifest@1.1.0`. The platform also derives a floor from the schema version the package pins; see [Platform compatibility](versioning.md#platform-compatibility). |
 | `knowledgeSources` | `Mapping<String, knowledge.Source>` | MAY | Collections the app offers for syncing into Knowledge Spaces, by source name. Any app type. Since `tangram-app-manifest@1.1.0` (needs Tangram OS 1.1.0); see [Knowledge sources](knowledge.md). Type it as `knowledge.Sources`. |
+| `actAsUser` | `ActAsUser` | MAY | What the app may do as the signed-in person when the platform forwards their requests to it: `scopes` (non-empty, from `app`, `sql`, `people`, `all`) and a `reason` shown to the admin. Since `tangram-app-manifest@1.1.0`. See [Acting as the person](#acting-as-the-person). |
 
 The pair `group/name` is the application's canonical reference everywhere else in the platform: agent tool bindings (`com.acme/salesforce`), UI component catalog names (`{group}/{app}/{component}`), resource-type identities, and OAuth callback paths.
 
@@ -73,3 +74,37 @@ secrets = List(
 | `example` | `String?` | MAY | Placeholder/example shown to the administrator. |
 
 Note that connector *OAuth client credentials* are not workspace secrets — they are global publisher-scoped system secrets named by the OAuth declaration (see [Connectors](connector.md#client-credentials)).
+
+
+## Acting as the person
+
+By default an application backend never receives a person's credential: the gateway sends only the platform identity
+header. An application that must call the platform *as* the person (share its resources with their rights, run SQL
+as them) declares `actAsUser` in `app.pkl`:
+
+```pkl
+import "@tangram-app-manifest/manifest.pkl"
+
+actAsUser: manifest.ActAsUser = new {
+  scopes { "app"; "sql"; "people" }
+  reason = "Share folders and run data tabs as you"
+}
+```
+
+| Scope | What a forwarded request may do |
+|---|---|
+| `app` | The application's own resources: register, rename and delete them, list its roles and role bindings, and share one of its resources with one of its roles. |
+| `sql` | List the workspace's SQL engines and log in to the SQL gateway as the person. |
+| `people` | Look up people and service accounts. |
+| `all` | Anything the person can do, in any workspace, except minting credentials (no access tokens, no calls to other apps as the person). |
+
+- The admin installing the application sees the scopes and the reason and approves them, or fewer; installing
+  without choosing grants what the version requests (unless the admin already chose). Upgrades never change the
+  grant: scopes a new version adds stay ungranted until the admin approves them. The admin can change or revoke the
+  grant at any time; uninstalling deletes it.
+- The platform forwards only the scopes both granted and requested by the installed version, as a short-lived token
+  (at most 15 minutes, never longer than the caller's own). Every scope but `all` works only in the installation's
+  workspace. It keeps the caller's own limits (personal access token restrictions, agent approvals).
+- Revocation applies to new requests within seconds. An open WebSocket is closed within 30 seconds; an open SQL
+  session ends when its token expires (at most 15 minutes).
+- Applications MUST NOT store the token or use it after the request it came with.

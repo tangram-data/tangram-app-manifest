@@ -40,6 +40,10 @@ pkl {
     register('testKnowledge') {
       sourceModules = [file('examples/knowledge/tests.pkl')]
     }
+    // The act-as-user and WebSocket example renders and every examples/act-as-user/invalid/*.pkl is rejected.
+    register('testActAsUser') {
+      sourceModules = [file('examples/act-as-user/tests.pkl')]
+    }
   }
   evaluators {
     // Renders the `components` property in the example `ui/spec.pkl` the same way the platform loader

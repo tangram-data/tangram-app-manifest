@@ -534,17 +534,21 @@
     ]
   },
   "uriPattern_": {
-    "pattern": "/app/*"
+    "pattern": "/app/*",
+    "privilege": null
   },
   "uiDeployment_": {
     "mode": "Proxy",
     "uriPatterns": [
       {
-        "pattern": "/app/*"
+        "pattern": "/app/*",
+        "privilege": null
       }
     ],
     "keepAppStaticPathPrefix": true,
     "apiKeepAppStaticPathPrefix": null,
+    "webSockets": null,
+    "isolatedPaths": null,
     "rootComponent": null
   },
   "uiComponentDeployment_": {
@@ -552,6 +556,8 @@
     "uriPatterns": null,
     "keepAppStaticPathPrefix": null,
     "apiKeepAppStaticPathPrefix": null,
+    "webSockets": null,
+    "isolatedPaths": null,
     "rootComponent": "churn-explorer"
   },
   "componentSpec_": {

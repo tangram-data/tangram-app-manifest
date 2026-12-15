@@ -67,14 +67,25 @@ new NotificationType {
   headline { text = "{actor} shared {resource} with you" }
   trigger = new AccessGranted { resourceType = "Notebook" }
 }
+
+new NotificationType {
+  id = "access-removed-notebook"
+  title = "Removed from a notebook"
+  group { id = "sharing"; label = "Sharing" }
+  interruptionLevel = "passive"
+  headline { text = "{actor} removed your access to {resource}" }
+  trigger = new AccessRevoked { resourceType = "Notebook" }
+}
 ```
 
 | Trigger | Sent when | Rules |
 | --- | --- | --- |
 | `AccessGranted` | Someone is given a role on a resource of `resourceType`. | `id` must be `access-<resourceType in lowercase>`. `kind` must be `info`. No params. Links open the resource through the UI spec's `resourceTypeUri`. |
+| `AccessRevoked` | Someone's role on a resource of `resourceType` is removed and they have no other access to it. Not sent for a role change, or when the resource itself is deleted. | `id` must be `access-removed-<resourceType in lowercase>`. `kind` must be `info`. No params. `{resource}` is the resource's name; there is no link, because the person can't open it any more. |
 
-The platform provides an `access-<type>` type for every resource type with preset roles even when the app declares
-nothing; declaring it only changes the wording, group, interruption level and default. Apps can't send these types
+The platform provides an `access-<type>` and an `access-removed-<type>` type for every resource type with preset
+roles even when the app declares nothing (`access-removed-<type>` is inbox only by default); declaring one only
+changes the wording, group, interruption level and default. Apps can't send these types
 themselves. New trigger kinds may be added in later versions; a platform that doesn't know a trigger kind skips that
 type rather than rejecting the app.
 
@@ -83,7 +94,7 @@ type rather than rejecting the app.
 | Item | Rule |
 | --- | --- |
 | Types per app | At most 50, ids unique |
-| `id` | `[a-z][a-z0-9-]{1,62}` (2–63 characters). `access-` ids are reserved for types with an `AccessGranted` trigger |
+| `id` | `[a-z][a-z0-9-]{1,62}` (2–63 characters). `access-` ids are reserved for types with an `AccessGranted` or `AccessRevoked` trigger |
 | `title` | 1–80 characters |
 | `description` | Up to 200 characters |
 | `group.id` / `group.label` | id like a type id; label 1–40 characters |
@@ -95,4 +106,5 @@ type rather than rejecting the app.
 ## Compatibility
 
 `notifications/notifications.pkl` is a separate optional file, so platforms that predate it ignore it. Apps that
-declare it must depend on `tangram-app-manifest` 1.1.0 or later.
+declare it must depend on `tangram-app-manifest` 1.1.0 or later (`AccessRevoked` included). A platform
+that predates `AccessRevoked` skips those types and sends no removal notices.

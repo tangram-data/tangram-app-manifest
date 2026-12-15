@@ -51,9 +51,18 @@ class AccessGranted extends Trigger {
   resourceType: String
 }
 
+/// Core sends it when someone's access to a resource of `resourceType` is removed and they have no other access to
+/// it. It names the resource but never links to it: the person can't open it any more.
+class AccessRevoked extends Trigger {
+  fixed kind = "access-revoked"
+  /// A resource type this app declares in api/resources.pkl.
+  resourceType: String
+}
+
 open class NotificationType {
   /// Stable id. Never reuse an id for a different purpose: consent and approvals follow the id.
-  /// `access-` is reserved for AccessGranted types, whose id must be `access-<resourceType lowercased>`.
+  /// `access-` is reserved: an AccessGranted type's id must be `access-<resourceType lowercased>`, an AccessRevoked
+  /// type's `access-removed-<resourceType lowercased>`.
   id: Id
   /// Settings label and the "reason" shown on each item, e.g. "Notebook run failed".
   title: String(length.isBetween(1, 80))
@@ -78,6 +87,9 @@ local function validHeadline(h: Headline): Boolean =
 local function validAccess(t: NotificationType): Boolean =
   if (t.trigger is AccessGranted)
     t.id == "access-" + (t.trigger as AccessGranted).resourceType.toLowerCase()
+      && t.kind == "info" && t.headline.params.isEmpty
+  else if (t.trigger is AccessRevoked)
+    t.id == "access-removed-" + (t.trigger as AccessRevoked).resourceType.toLowerCase()
       && t.kind == "info" && t.headline.params.isEmpty
   else !t.id.startsWith("access-")
 
