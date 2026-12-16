@@ -87,7 +87,7 @@ import "@tangram-app-manifest/manifest.pkl"
 
 actAsUser: manifest.ActAsUser = new {
   scopes { "app"; "sql"; "people" }
-  reason = "Share folders and run data tabs as you"
+  reason = "The app looks up people, shares folders and runs SQL using each user's permissions."
 }
 ```
 
@@ -102,6 +102,9 @@ The following examples illustrate possible requests.
 | `sql` | List workspace engines and semantic models, compile semantic queries and run SQL as the person. |
 | `people` | Look up people and service accounts. |
 
+- Write the reason for the administrator reviewing the app. Name the action and whose permissions
+  the app uses. For example, “Folio runs SQL queries using each user’s permissions.” Avoid
+  “your permissions” because the administrator may never use the app.
 - The reason must contain non-whitespace text and be at most 200 characters.
 - Installation and upgrade require approval of every requested feature. Already covered requests
   reuse the existing grant. A deployed version missing any approval waits for approval.

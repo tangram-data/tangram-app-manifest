@@ -3,7 +3,7 @@ import "../../src/ui.pkl"
 
 actAsUser: manifest.ActAsUser = new {
   scopes { "app"; "sql"; "people" }
-  reason = "Share folders and run data tabs as you"
+  reason = "The app looks up people, shares folders and runs SQL using each user's permissions."
 }
 deployment: ui.UIDeployment = new {
   mode = "Proxy"
