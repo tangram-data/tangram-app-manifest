@@ -11,7 +11,7 @@ TANGRAM_OS_GROUP_NAME = "ai.tangram-os"
 typealias TangramOSVersion = String(matches(Regex(#"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?"#)))
 
 // What an app may do as the signed-in person when Tangram forwards their requests to it. Since 1.1. In app.pkl:
-//   actAsUser: manifest.ActAsUser = new { scopes { "app"; "sql" }; reason = "The app looks up people, shares folders and runs SQL using each user's permissions." }
+//   actAsUser: manifest.ActAsUser = new { scopes { "app"; "sql"; "people" }; reason = "The app looks up people, shares folders and runs SQL using each user's permissions." }
 // Core validates the requested features against the target platform and requires full approval.
 // Without actAsUser the app receives no caller credential. Feature names evolve independently
 // of the schema. Examples include app, sql and people. No wildcard grants.

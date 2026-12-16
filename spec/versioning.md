@@ -36,6 +36,16 @@ machines and CI runners. Run `pkl project resolve` in each affected manifest dir
 the new checksum in `PklProject.deps.json`, and commit the updated lockfile. Rebuild and test the app.
 A clean build with an old lockfile can fail checksum verification.
 
+For the standard registry URI, the package is under
+`~/.pkl/cache/package-{1,2}/pkg.pkl-lang.org/github.com/tangram-data/tangram-app-manifest/tangram-app-manifest@1.1.0`.
+Remove only that version from the applicable cache directories, including any custom cache directory,
+and invalidate CI cache keys containing it.
+
+Check existing App Hub archives, generated projects and SDK templates for old lockfiles.
+If a published Pkl package embeds the old dependency checksum, its maintainer must resolve the
+dependency again and republish the dependent package. Updating only the consumer’s lockfile
+cannot repair embedded checksums. Older apps that request `all` need a new manifest before rebuilding.
+
 ## Platform compatibility
 
 An app version can need platform features an older Tangram OS lacks. Two inputs decide the oldest Tangram OS it runs on:

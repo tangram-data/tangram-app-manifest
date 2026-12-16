@@ -1,0 +1,2 @@
+import "../../../src/manifest.pkl"
+actAsUser: manifest.ActAsUser = new { scopes { "1sql" }; reason = "x" }

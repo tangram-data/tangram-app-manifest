@@ -16,6 +16,12 @@ facts {
   ["scope identifiers do not depend on the platform feature list"] {
     future.scopes.toList() == List("reports", "feature-2")
   }
+  ["63 characters are accepted"] {
+    (new manifest.ActAsUser {
+      scopes { "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+      reason = "Check the identifier length limit."
+    }).scopes.first.length == 63
+  }
   ["valid example renders its scopes, WebSocket and isolated paths"] {
     valid.actAsUser.scopes.toList() == List("app", "sql", "people")
     valid.deployment.webSockets.first == "^/ws/(notes|sheets)/[0-9a-f]{32}$"
