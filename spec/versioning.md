@@ -23,6 +23,19 @@ Additive changes — new optional fields, new discriminated-union variants, new 
 
 A contract fixture (a manifest exercising the full vocabulary, rendered to JSON and snapshot-diffed) guards these rules in the schema repository; intentional drift is regenerated and reviewed in the release commit.
 
+## Replacing the original 1.1.0 package
+
+The replacement of `tangram-app-manifest@1.1.0` is a one-time exception to the major version rule.
+The original and replacement have different checksums. The manifest vocabulary remains `v1`.
+The replacement rejects `all` and blank reasons. Remove unnecessary `actAsUser` declarations or
+list the specific features the app needs. Check that the target Core supports those features
+before upgrading. Existing wildcard grants do not establish consent for new permissions.
+
+After the replacement is published, clear the cached copy of this package version on developer
+machines and CI runners. Run `pkl project resolve` in each affected manifest directory, review
+the new checksum in `PklProject.deps.json`, and commit the updated lockfile. Rebuild and test the app.
+A clean build with an old lockfile can fail checksum verification.
+
 ## Platform compatibility
 
 An app version can need platform features an older Tangram OS lacks. Two inputs decide the oldest Tangram OS it runs on:
